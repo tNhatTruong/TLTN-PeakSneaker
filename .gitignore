@@ -34,7 +34,13 @@ ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
 
-# 4. Logs and Diagnostics
+# 4. Dependencies & Artifacts
+node_modules/
+.pnpm-store/
+dist/
+build/
+
+# 5. Logs and Diagnostics
 *.log
 logs/
 npm-debug.log*
