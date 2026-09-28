@@ -1,0 +1,53 @@
+# ==========================================
+# PeakSneaker - Monorepo Root .gitignore
+# Defense-in-Depth Layered Git Ignore
+# ==========================================
+
+# 1. Environment and Secret Files (Strictly Ignored)
+.env
+.env.local
+.env.*.local
+*.env
+
+# 2. IDE and Editor Configurations
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 3. OS Generated Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# 4. Logs and Diagnostics
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 5. Temporary & Scratch Files
+*.tmp
+*.bak
+*.swp
+*.patch
+*.diff
+
+# 6. AI Agent Local Workspace & Context (Not committed to Git)
+.agents/
