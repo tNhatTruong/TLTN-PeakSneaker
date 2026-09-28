@@ -1,0 +1,16 @@
+{
+  "name": "peaksneaker-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PeakSneaker - E-Commerce Platform Monorepo Orchestrator",
+  "scripts": {
+    "dev": "docker compose --env-file .env -f infra/docker-compose.yml up -d && pnpm dlx concurrently -k -n \"BACKEND,FRONTEND\" -c \"blue.bold,cyan.bold\" \"cd backend && .\\gradlew.bat bootRun\" \"pnpm --dir frontend dev\"",
+    "dev:backend": "cd backend && .\\gradlew.bat bootRun",
+    "dev:frontend": "pnpm --dir frontend dev",
+    "db:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d",
+    "db:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
+    "build:backend": "cd backend && .\\gradlew.bat build -x test",
+    "build:frontend": "pnpm --dir frontend build"
+  },
+  "packageManager": "pnpm@12.6.0"
+}
