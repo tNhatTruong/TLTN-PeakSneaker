@@ -1,24 +1,26 @@
-name: TieuLuan
-
 services:
+  # Cấu hình CSDL PostgreSQL 16 Độc lập cho PeakSneaker Dev Sandbox
+  # Khởi chạy: docker compose -f infra/docker-compose.yml up -d
   postgres:
     image: postgres:16-alpine
-    container_name: peaksneaker_postgres
-    restart: always
+    container_name: peaksneaker_dev_db
     environment:
-      POSTGRES_DB: ${DB_NAME:-peaksneaker_db_postgres}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-peaksneaker_db}
+      PGDATA: /var/lib/postgresql/data
     ports:
-      - "${DB_PORT:-5433}:5432"
+      - "${POSTGRES_PORT:-5434}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # Volume lưu trữ dữ liệu độc lập
+      - peaksneaker_standalone_postgres_data:/var/lib/postgresql/data
+      # Mount script DDL 32 bảng + 1 view khởi tạo tự động
+      - ./peaksneaker.sql:/docker-entrypoint-initdb.d/1-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-peaksneaker_db_postgres}"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-peaksneaker_db}"]
+      interval: 5s
       timeout: 5s
       retries: 5
 
 volumes:
-  postgres_data:
-    driver: local
+  peaksneaker_standalone_postgres_data:
