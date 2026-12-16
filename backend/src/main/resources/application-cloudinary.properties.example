@@ -1,0 +1,4 @@
+# Cloudinary Image Hosting Configuration
+cloudinary.cloud-name=<YOUR_CLOUDINARY_CLOUD_NAME>
+cloudinary.api-key=<YOUR_CLOUDINARY_API_KEY>
+cloudinary.api-secret=<YOUR_CLOUDINARY_API_SECRET>
