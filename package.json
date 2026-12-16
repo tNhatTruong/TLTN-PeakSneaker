@@ -1,16 +1,17 @@
 {
-  "name": "peaksneaker-monorepo",
+  "name": "peaksneaker-root",
   "version": "1.0.0",
   "private": true,
-  "description": "PeakSneaker - E-Commerce Platform Monorepo Orchestrator",
+  "packageManager": "pnpm@12.6.0",
   "scripts": {
-    "dev": "docker compose --env-file .env -f infra/docker-compose.yml up -d && pnpm dlx concurrently -k -n \"BACKEND,FRONTEND\" -c \"blue.bold,cyan.bold\" \"cd backend && .\\gradlew.bat bootRun\" \"pnpm --dir frontend dev\"",
-    "dev:backend": "cd backend && .\\gradlew.bat bootRun",
-    "dev:frontend": "pnpm --dir frontend dev",
-    "db:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d",
-    "db:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
-    "build:backend": "cd backend && .\\gradlew.bat build -x test",
-    "build:frontend": "pnpm --dir frontend build"
+    "start": "pnpm dev",
+    "dev": "pnpm db && concurrently -k -c \"cyan,magenta\" -n \"BACKEND,FRONTEND\" \"pnpm dev:backend\" \"pnpm dev:frontend\"",
+    "db": "docker compose -f infra/docker-compose.yml up -d",
+    "db:stop": "docker compose -f infra/docker-compose.yml down",
+    "dev:backend": "cd backend && gradlew bootRun",
+    "dev:frontend": "pnpm --dir frontend dev"
   },
-  "packageManager": "pnpm@12.6.0"
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
 }
