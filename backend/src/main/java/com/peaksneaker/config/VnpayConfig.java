@@ -9,19 +9,19 @@ import java.nio.charset.StandardCharsets;
 
 @Configuration
 public class VnpayConfig {
-    @Value("${vnp_PayUrl}")
+    @Value("${vnp_PayUrl:https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html}")
     public String vnp_PayUrl;
 
-    @Value("${vnp_ReturnUrl}")
+    @Value("${vnp_ReturnUrl:http://localhost:5173/vnpay-return}")
     public String vnp_ReturnUrl;
 
-    @Value("${vnp_TmnCode}")
+    @Value("${vnp_TmnCode:}")
     public String vnp_TmnCode;
 
-    @Value("${vnp_HashSecret}")
+    @Value("${vnp_HashSecret:}")
     public String vnp_HashSecret;
 
-    @Value("${vnp_ApiUrl}")
+    @Value("${vnp_ApiUrl:https://sandbox.vnpaytest.vn/merchant_webapi/api/transaction}")
     public String vnp_ApiUrl;
 
     public String hmacSHA512(final String key, final String data) {

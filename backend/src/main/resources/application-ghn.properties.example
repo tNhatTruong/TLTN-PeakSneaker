@@ -1,6 +1,6 @@
 # Giao Hang Nhanh (GHN) Sandbox / Simulator Configuration
 ghn.api.token=<YOUR_GHN_API_TOKEN>
 ghn.api.shopId=<YOUR_GHN_SHOP_ID>
-ghn.api.url=https://dev-online-gateway.ghn.vn/shiip/public-api
+ghn.api.url=https://dev-online-gateway.ghn.vn/shiip/public-api/v2/shipping-order/fee
 ghn.api.create-order-url=https://dev-online-gateway.ghn.vn/shiip/public-api/v2/shipping-order/create
 ghn.webhook.secret=<YOUR_GHN_WEBHOOK_SECRET>

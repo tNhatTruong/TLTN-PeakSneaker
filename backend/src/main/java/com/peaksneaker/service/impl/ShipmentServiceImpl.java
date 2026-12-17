@@ -163,7 +163,7 @@ public class ShipmentServiceImpl implements ShipmentService {
         if (applied) {
             applyProviderStatus(shipment, normalizedStatus, occurredAt);
             if (request.getCodAmount() != null) shipment.setCodAmount(request.getCodAmount());
-            if (request.getTotalFee() != null) shipment.setShippingFee(request.getTotalFee());
+            if (request.getTotalFee() != null && request.getTotalFee().signum() > 0) shipment.setShippingFee(request.getTotalFee());
             shipment.setProviderStatus(normalizedStatus);
             shipment.setLastEventAt(occurredAt);
             shipment.getOrder().setGhnTrackingStatus(normalizedStatus);

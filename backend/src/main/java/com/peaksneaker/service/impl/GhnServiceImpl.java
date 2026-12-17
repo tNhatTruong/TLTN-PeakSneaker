@@ -28,13 +28,13 @@ public class GhnServiceImpl implements GhnService {
     private final ObjectMapper objectMapper;
     private final RestTemplate restTemplate = new RestTemplate();
 
-    @Value("${ghn.api.token}")
+    @Value("${ghn.api.token:}")
     private String apiToken;
 
-    @Value("${ghn.api.shopId}")
+    @Value("${ghn.api.shopId:}")
     private String shopId;
 
-    @Value("${ghn.api.url}")
+    @Value("${ghn.api.url:https://dev-online-gateway.ghn.vn/shiip/public-api/v2/shipping-order/fee}")
     private String feeUrl;
 
     @Value("${ghn.api.create-order-url:https://dev-online-gateway.ghn.vn/shiip/public-api/v2/shipping-order/create}")
