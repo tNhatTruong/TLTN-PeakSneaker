@@ -6,7 +6,7 @@
   "scripts": {
     "start": "pnpm dev",
     "dev": "pnpm db && concurrently -k -c \"cyan,magenta\" -n \"BACKEND,FRONTEND\" \"pnpm dev:backend\" \"pnpm dev:frontend\"",
-    "db": "docker compose -f infra/docker-compose.yml up -d",
+    "db": "docker compose -f infra/docker-compose.yml up -d --wait",
     "db:stop": "docker compose -f infra/docker-compose.yml down",
     "dev:backend": "cd backend && gradlew bootRun",
     "dev:frontend": "pnpm --dir frontend dev"

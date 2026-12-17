@@ -14,7 +14,7 @@ services:
     volumes:
       # Volume lưu trữ dữ liệu độc lập
       - peaksneaker_standalone_postgres_data:/var/lib/postgresql/data
-      # Mount script DDL 32 bảng + 1 view khởi tạo tự động
+      # Mount script DDL 33 bảng + 1 view khởi tạo tự động
       - ./peaksneaker.sql:/docker-entrypoint-initdb.d/1-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-peaksneaker_db}"]

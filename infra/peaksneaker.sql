@@ -58,6 +58,7 @@ ALTER TABLE IF EXISTS ONLY public.categories DROP CONSTRAINT IF EXISTS categorie
 ALTER TABLE IF EXISTS ONLY public.carts DROP CONSTRAINT IF EXISTS carts_user_id_fkey;
 ALTER TABLE IF EXISTS ONLY public.cart_items DROP CONSTRAINT IF EXISTS cart_items_product_variant_id_fkey;
 ALTER TABLE IF EXISTS ONLY public.cart_items DROP CONSTRAINT IF EXISTS cart_items_cart_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.admin_audit_logs DROP CONSTRAINT IF EXISTS admin_audit_logs_actor_id_fkey;
 ALTER TABLE IF EXISTS ONLY public.addresses DROP CONSTRAINT IF EXISTS addresses_user_id_fkey;
 DROP INDEX IF EXISTS public.ux_orders_checkout_key;
 DROP INDEX IF EXISTS public.uq_silhouettes_brand_normalized_name;
@@ -82,6 +83,10 @@ DROP INDEX IF EXISTS public.idx_orders_code;
 DROP INDEX IF EXISTS public.idx_images_product;
 DROP INDEX IF EXISTS public.idx_categories_slug;
 DROP INDEX IF EXISTS public.idx_brands_slug;
+DROP INDEX IF EXISTS public.idx_admin_audit_logs_status;
+DROP INDEX IF EXISTS public.idx_admin_audit_logs_module;
+DROP INDEX IF EXISTS public.idx_admin_audit_logs_created_at;
+DROP INDEX IF EXISTS public.idx_admin_audit_logs_actor_email;
 ALTER TABLE IF EXISTS ONLY public.wishlists DROP CONSTRAINT IF EXISTS wishlists_pkey;
 ALTER TABLE IF EXISTS ONLY public.vouchers DROP CONSTRAINT IF EXISTS vouchers_pkey;
 ALTER TABLE IF EXISTS ONLY public.vouchers DROP CONSTRAINT IF EXISTS vouchers_code_key;
@@ -135,6 +140,7 @@ ALTER TABLE IF EXISTS ONLY public.cart_items DROP CONSTRAINT IF EXISTS cart_item
 ALTER TABLE IF EXISTS ONLY public.brands DROP CONSTRAINT IF EXISTS brands_slug_key;
 ALTER TABLE IF EXISTS ONLY public.brands DROP CONSTRAINT IF EXISTS brands_pkey;
 ALTER TABLE IF EXISTS ONLY public.brands DROP CONSTRAINT IF EXISTS brands_name_key;
+ALTER TABLE IF EXISTS ONLY public.admin_audit_logs DROP CONSTRAINT IF EXISTS admin_audit_logs_pkey;
 ALTER TABLE IF EXISTS ONLY public.addresses DROP CONSTRAINT IF EXISTS addresses_pkey;
 ALTER TABLE IF EXISTS public.wishlists ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.vouchers ALTER COLUMN id DROP DEFAULT;
@@ -162,6 +168,7 @@ ALTER TABLE IF EXISTS public.categories ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.carts ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.cart_items ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.brands ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.admin_audit_logs ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.addresses ALTER COLUMN id DROP DEFAULT;
 DROP SEQUENCE IF EXISTS public.wishlists_id_seq;
 DROP TABLE IF EXISTS public.wishlists;
@@ -221,6 +228,8 @@ DROP SEQUENCE IF EXISTS public.cart_items_id_seq;
 DROP TABLE IF EXISTS public.cart_items;
 DROP SEQUENCE IF EXISTS public.brands_id_seq;
 DROP TABLE IF EXISTS public.brands;
+DROP SEQUENCE IF EXISTS public.admin_audit_logs_id_seq;
+DROP TABLE IF EXISTS public.admin_audit_logs;
 DROP SEQUENCE IF EXISTS public.addresses_id_seq;
 DROP TABLE IF EXISTS public.addresses;
 DROP EXTENSION IF EXISTS "uuid-ossp";
@@ -310,6 +319,55 @@ CREATE SEQUENCE public.addresses_id_seq
 --
 
 ALTER SEQUENCE public.addresses_id_seq OWNED BY public.addresses.id;
+
+
+--
+-- Name: admin_audit_logs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.admin_audit_logs (
+    id bigint NOT NULL,
+    actor_id bigint,
+    actor_email character varying(150) NOT NULL,
+    actor_name character varying(150),
+    actor_role character varying(50),
+    module character varying(40) NOT NULL,
+    action character varying(60) NOT NULL,
+    action_label character varying(200) NOT NULL,
+    target_type character varying(50),
+    target_id character varying(100),
+    target_label character varying(255),
+    status character varying(20) DEFAULT 'SUCCESS'::character varying NOT NULL,
+    http_status integer,
+    summary text,
+    details jsonb,
+    error_message text,
+    http_method character varying(10),
+    request_path character varying(300),
+    ip_address character varying(64),
+    user_agent character varying(300),
+    duration_ms integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: admin_audit_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.admin_audit_logs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: admin_audit_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.admin_audit_logs_id_seq OWNED BY public.admin_audit_logs.id;
 
 
 --
@@ -1440,6 +1498,13 @@ ALTER TABLE ONLY public.addresses ALTER COLUMN id SET DEFAULT nextval('public.ad
 
 
 --
+-- Name: admin_audit_logs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_audit_logs ALTER COLUMN id SET DEFAULT nextval('public.admin_audit_logs_id_seq'::regclass);
+
+
+--
 -- Name: brands id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1664,6 +1729,28 @@ COPY public.addresses (id, user_id, recipient_name, phone, province_id, province
 13044	1214	Nguyễn Hải Đăng (Kho nhận)	0967234567	202	TP. Hồ Chí Minh	1448	Quận Tân Bình	20701	Phường 15	102 Trường Chinh	f	2026-11-12 05:55:58.663793+00
 13045	1221	Bui Anh Tuan	0987654321	202	Hồ Chí Minh	1463	Quận Thủ Đức	21809	Phường Linh Xuân	Số 5, Đường Số 4	t	2026-11-14 14:45:42.551859+00
 13056	1223	Trần Nhật Trường	0909123456	202	Hồ Chí Minh	1442	Quận 1	20101	Phường Bến Nghé	123 Đồng Khởi	t	2026-12-07 06:39:04.324829+00
+13067	1276	Quỳnh	0987654321	213	Bến Tre	1558	Thành phố Bến Tre	560101	Phường 1	Số 5, Đường Số 10	t	2026-12-11 08:56:18.754135+00
+\.
+
+
+--
+-- Data for Name: admin_audit_logs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.admin_audit_logs (id, actor_id, actor_email, actor_name, actor_role, module, action, action_label, target_type, target_id, target_label, status, http_status, summary, details, error_message, http_method, request_path, ip_address, user_agent, duration_ms, created_at) FROM stdin;
+10	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	BATCH	UPDATE_DOCUMENT	Cập nhật chứng từ lô hàng	BATCH	PS-LOT-2519-001	PS-LOT-2519-001 — Nike Air Max 95 OG Big Bubble Granite	SUCCESS	200	Cập nhật chứng từ lô hàng thành công	{"result": {"id": 132, "poNumber": "PO-2026-DEFAULT", "batchCode": "PS-LOT-2519-001", "supplierName": "Công ty TNHH Phân phối PeakSneaker VN", "invoiceNumber": "HD-VAT-2026-00132", "isQuarantined": false, "paymentStatus": "PAID", "quantityImported": 12, "quantityRemaining": 2}, "request": {"poNumber": "PO-2026-DEFAULT", "supplierName": "Công ty TNHH Phân phối PeakSneaker VN", "invoiceNumber": "HD-VAT-2026-00132", "paymentStatus": "PAID"}}	\N	PATCH	/api/v1/admin/batches/132	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	165	2026-12-10 05:54:23.629949+00
+13	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	VOUCHER	UPDATE	Cập nhật chương trình khuyến mãi	VOUCHER	FREESHIP	FREESHIP — Freeship Toàn Quốc	SUCCESS	200	Cập nhật voucher thành công	{"result": {"id": 1026, "code": "FREESHIP", "name": "Freeship Toàn Quốc", "status": "PAUSED", "isActive": false, "discountType": "FIXED_AMOUNT", "discountValue": 30000}, "request": {"code": "FREESHIP", "name": "Freeship Toàn Quốc", "startAt": "2025-12-31T17:00:00Z", "expireAt": "2027-12-31T16:59:59Z", "isActive": false, "usageLimit": 999, "description": "Miễn phí vận chuyển áp dụng cho mọi đơn hàng", "discountType": "FIXED_AMOUNT", "isCombinable": false, "perUserLimit": 1, "discountValue": 30000, "minOrderAmount": 0, "applicationScope": "ALL_PRODUCTS", "maxDiscountAmount": null, "applicationChannel": "WEB"}}	\N	PUT	/api/v1/vouchers/1026	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	84	2026-12-10 05:55:16.355171+00
+16	1101	mai.nt@peaksneaker.com	Nguyễn Thị Mai	ROLE_WAREHOUSE	INVENTORY	UPDATE_THRESHOLD	Cập nhật định mức cảnh báo tồn kho	VARIANT	AJ1-CHI-42	AJ1-CHI-42 — Air Jordan 1 Low Chicago Bulls	SUCCESS	200	Cập nhật ngưỡng tồn kho an toàn thành công	{"params": {"threshold": "8"}, "result": {"id": 8, "sku": "AJ1-CHI-42", "stock": 0, "safetyStockThreshold": 8}, "request": {"threshold": "8"}}	\N	PATCH	/api/v1/admin/inventory/variants/8/threshold?threshold=8	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	189	2026-12-10 05:57:20.497982+00
+18	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	ORDER	UPDATE_STATUS	Cập nhật trạng thái đơn hàng	ORDER	PS-20261211Z-EE79FF74	PS-20261211Z-EE79FF74	SUCCESS	200	Cập nhật trạng thái đơn hàng thành công	{"params": {"status": "PROCESSING"}, "result": {"id": 10221, "status": "PROCESSING", "orderCode": "PS-20261211Z-EE79FF74", "paymentStatus": "PAID"}, "request": {"status": "PROCESSING"}}	\N	PATCH	/api/v1/admin/orders/10221/status?status=PROCESSING	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	28	2026-12-11 18:26:45.147976+00
+20	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	RETURN	UPDATE_STATUS	Xử lý yêu cầu đổi trả hàng	RETURN	PS-20261012-CP011	PS-20261012-CP011	SUCCESS	200	Cập nhật trạng thái đổi trả thành công	{"result": {"id": 40021, "status": "APPROVED", "orderCode": "PS-20261012-CP011", "refundAmount": 2860000.0}, "request": {"items": [{"returnItemId": 21, "approvedQuantity": 1}], "status": "APPROVED", "adminNotes": "Khách hàng mới tạo yêu cầu qua ứng dụng vào sáng nay"}}	\N	PATCH	/api/v1/admin/returns/40021/status	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	284	2026-12-11 19:35:19.691293+00
+9	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	INVENTORY	UPDATE_THRESHOLD	Cập nhật định mức cảnh báo tồn kho	VARIANT	AF1-WHT-42	AF1-WHT-42 — Nike Air Force 1 07 Triple White	SUCCESS	200	Cập nhật ngưỡng tồn kho an toàn thành công	{"params": {"threshold": "6"}, "result": {"id": 4, "sku": "AF1-WHT-42", "stock": 0, "safetyStockThreshold": 6}, "request": {"threshold": "6"}}	\N	PATCH	/api/v1/admin/inventory/variants/4/threshold?threshold=6	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	322	2026-12-10 05:53:35.904333+00
+11	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	CATALOG	TOGGLE_CATEGORY	Ẩn / Hiển thị danh mục	CATEGORY	2	Giày Chạy Bộ	SUCCESS	200	Đã hiển thị danh mục	{"params": {"isActive": "true"}, "result": {"id": 2, "name": "Giày Chạy Bộ", "isActive": true}, "request": {"isActive": "true"}}	\N	PATCH	/api/v1/admin/categories/2/visibility?isActive=true	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	95	2026-12-10 05:54:51.095019+00
+12	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	CATALOG	TOGGLE_CATEGORY	Ẩn / Hiển thị danh mục	CATEGORY	2	Giày Chạy Bộ	SUCCESS	200	Đã ẩn danh mục	{"params": {"isActive": "false"}, "result": {"id": 2, "name": "Giày Chạy Bộ", "isActive": false}, "request": {"isActive": "false"}}	\N	PATCH	/api/v1/admin/categories/2/visibility?isActive=false	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	48	2026-12-10 05:54:56.466375+00
+14	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	VOUCHER	UPDATE	Cập nhật chương trình khuyến mãi	VOUCHER	FREESHIP	FREESHIP — Freeship Toàn Quốc	SUCCESS	200	Cập nhật voucher thành công	{"result": {"id": 1026, "code": "FREESHIP", "name": "Freeship Toàn Quốc", "status": "ACTIVE", "isActive": true, "discountType": "FIXED_AMOUNT", "discountValue": 30000}, "request": {"code": "FREESHIP", "name": "Freeship Toàn Quốc", "startAt": "2025-12-31T17:00:00Z", "expireAt": "2027-12-31T16:59:59Z", "isActive": true, "usageLimit": 999, "description": "Miễn phí vận chuyển áp dụng cho mọi đơn hàng", "discountType": "FIXED_AMOUNT", "isCombinable": false, "perUserLimit": 1, "discountValue": 30000, "minOrderAmount": 0, "applicationScope": "ALL_PRODUCTS", "maxDiscountAmount": null, "applicationChannel": "WEB"}}	\N	PUT	/api/v1/vouchers/1026	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	13	2026-12-10 05:55:21.432486+00
+15	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	VOUCHER	CREATE	Tạo chương trình khuyến mãi	VOUCHER	SNEAKER12	SNEAKER12	FAILED	409	Tạo chương trình khuyến mãi (SNEAKER12) thất bại: Mã khuyến mãi đã tồn tại.	{"request": {"code": "SNEAKER12", "name": "Kiểm tra trùng mã", "startAt": "2026-12-10T05:00:00.000Z", "expireAt": "2026-12-31T16:59:00.000Z", "isActive": true, "usageLimit": null, "description": "", "discountType": "PERCENTAGE", "isCombinable": false, "perUserLimit": 1, "discountValue": 10, "minOrderAmount": 0, "applicationScope": "ALL_PRODUCTS", "maxDiscountAmount": null, "applicationChannel": "WEB"}}	Mã khuyến mãi đã tồn tại.	POST	/api/v1/vouchers/create	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	148	2026-12-10 05:56:20.357576+00
+17	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	ORDER	UPDATE_STATUS	Cập nhật trạng thái đơn hàng	ORDER	PS-20261211Z-EE79FF74	PS-20261211Z-EE79FF74	SUCCESS	200	Cập nhật trạng thái đơn hàng thành công	{"params": {"status": "CONFIRMED"}, "result": {"id": 10221, "status": "CONFIRMED", "orderCode": "PS-20261211Z-EE79FF74", "paymentStatus": "PAID"}, "request": {"status": "CONFIRMED"}}	\N	PATCH	/api/v1/admin/orders/10221/status?status=CONFIRMED	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	85	2026-12-11 18:26:43.562849+00
+19	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	ORDER	CREATE_SHIPMENT	Tạo vận đơn Giao Hàng Nhanh	ORDER	70079	Đơn hàng #70079	SUCCESS	200	Tạo vận đơn GHN thành công	{"result": {"id": 70079, "status": "READY_TO_PICK"}}	\N	POST	/api/v1/admin/orders/10221/shipment	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	2146	2026-12-11 18:26:49.865874+00
+21	1	admin@peaksneaker.com	Nhật Trường Trần	ROLE_SUPER_ADMIN	RETURN	UPDATE_STATUS	Xử lý yêu cầu đổi trả hàng	RETURN	PS-2026-010	PS-2026-010	SUCCESS	200	Cập nhật trạng thái đổi trả thành công	{"result": {"id": 40001, "status": "GOODS_RECEIVED", "orderCode": "PS-2026-010", "refundAmount": 0.0}, "request": {"items": [{"returnItemId": 3, "receivedQuantity": 1, "restockableQuantity": 1}], "status": "GOODS_RECEIVED"}}	\N	PATCH	/api/v1/admin/returns/40001/status	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36	59	2026-12-11 19:39:14.359075+00
 \.
 
 
@@ -1717,6 +1804,9 @@ COPY public.cart_items (id, cart_id, product_variant_id, quantity, created_at) F
 11033	12032	62	1	2026-11-12 05:55:58.663793+00
 11034	12032	371	1	2026-11-12 05:55:58.663793+00
 11036	12039	2	2	2026-11-17 05:00:19.736509+00
+11050	12019	2970	1	2026-12-09 16:19:01.65005+00
+11051	12019	2939	1	2026-12-09 16:19:06.144187+00
+11062	2	3113	1	2026-12-10 06:59:02.532701+00
 \.
 
 
@@ -1732,6 +1822,8 @@ COPY public.carts (id, user_id, session_id, updated_at) FROM stdin;
 12004	1004	\N	2026-10-15 16:32:43.284982+00
 12005	1005	\N	2026-10-12 16:32:43.284982+00
 12019	1021	\N	2026-10-20 08:24:50.926175+00
+12082	1101	\N	2026-12-10 05:56:42.635416+00
+12083	1276	\N	2026-12-11 08:43:44.661075+00
 12025	1201	sess_1201_active	2026-11-12 05:55:58.663793+00
 12026	1202	sess_1202_active	2026-11-12 05:55:58.663793+00
 12027	1203	sess_1203_active	2026-11-12 05:55:58.663793+00
@@ -1751,8 +1843,8 @@ COPY public.carts (id, user_id, session_id, updated_at) FROM stdin;
 --
 
 COPY public.categories (id, parent_id, name, slug, description, image_url, is_active) FROM stdin;
-2	1	Giày Chạy Bộ (Running)	giay-chay-bo	Các dòng giày chạy bộ êm ái, tối ưu đệm khí và hoàn trả năng lượng	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738961/peaksneaker/categories/giay-chay-bo.avif	f
-3	1	Giày Bóng Rổ (Basketball)	giay-bong-ro	Dòng giày bóng rổ cổ cao và cổ trung bảo vệ cổ chân	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738962/peaksneaker/categories/giay-bong-ro.avif	f
+2	1	Giày Chạy Bộ	giay-chay-bo	Các dòng giày chạy bộ êm ái, tối ưu đệm khí và hoàn trả năng lượng	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738961/peaksneaker/categories/giay-chay-bo.avif	f
+3	1	Giày Bóng Rổ	giay-bong-ro	Dòng giày bóng rổ cổ cao và cổ trung bảo vệ cổ chân	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738962/peaksneaker/categories/giay-bong-ro.avif	f
 1	\N	Giày Sneaker	giay-sneaker	Bộ sưu tập giày thể thao và thời trang đường phố cao cấp	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738961/peaksneaker/categories/giay-sneaker.avif	t
 4	\N	Phụ Kiện Sneaker	phu-kien-sneaker	Vớ, dây giày, lót giày kháng khuẩn chính hãng	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791739186/peaksneaker/categories/phu-kien-sneaker.svg	t
 5	\N	Chăm Sóc & Vệ Sinh Giày	cham-soc-giay	Bộ vệ sinh giày bọt tuyết, xịt chống thấm nước Nano	https://res.cloudinary.com/nbnaq3bw/image/upload/v1791739039/peaksneaker/categories/cham-soc-giay.svg	t
@@ -1771,7 +1863,6 @@ COPY public.contacts (id, full_name, email, phone_number, subject, message, stat
 15021	Đặng Thị Kim Ngân	ngan.dang@gmail.com	0909876543	Hỏi thời gian restock dòng Ultraboost Light size 42	Mình muốn mua tặng bạn trai dòng Ultraboost màu đen size 42, không biết khoảng bao lâu nữa shop có đợt hàng mới?	PENDING	2026-11-01 05:55:58.663793+00
 15025	Lê Thị Thu Hà	ha.le@gmail.com	0965432109	Hỏi về chương trình khuyến mãi sinh nhật tháng 11	Tháng này là tháng sinh nhật của mình, shop có voucher giảm giá sinh nhật nào áp dụng cho khách hàng thân thiết không?	PENDING	2026-11-05 05:55:58.663793+00
 15031	Lương Cẩm Tú	tu.luong@gmail.com	0989012345	Hỏi thời gian mở cửa showroom để qua thử giày trực tiếp	Showroom PeakSneaker mở cửa đến mấy giờ tối vậy shop? Mình muốn qua thử trực tiếp vài mẫu New Balance.	PENDING	2026-11-11 05:55:58.663793+00
-15032	Nguyễn Nhật Trường	customer@peaksneaker.com	0909123456	Hỏi về chính sách đổi size	Tôi muốn hỏi về quy trình đổi size giày Nike AF1.	PENDING	2026-11-17 04:59:03.349891+00
 15023	Đoàn Mỹ Linh	linh.doan@gmail.com	0987654321	Yêu cầu xuất hóa đơn điện tử VAT cho công ty	Đơn hàng PS-20260405-CP004 của mình cần xuất hóa đơn tài chính VAT theo MST công ty. Nhờ shop gửi hóa đơn qua email nhé.	REPLIED	2026-11-03 05:55:58.663793+00
 15024	Phan Thanh Tùng	tung.phan@gmail.com	0976543210	Kiểm tra chính sách bảo hành keo chỉ 6 tháng	Cho mình hỏi nếu giày mang được 3 tháng mà bị bung keo nhẹ thì đem qua cửa hàng nào để được bảo hành miễn phí?	REPLIED	2026-11-04 05:55:58.663793+00
 15026	Trịnh Quốc Bảo	bao.trinh@gmail.com	0943210987	Khen ngợi bưu tá GHN giao hàng rất chu đáo	Mình nhận được giày rồi, anh shipper GHN giao đúng giờ, thái độ rất nhiệt tình và hỗ trợ đồng kiểm chu đáo.	REPLIED	2026-11-06 05:55:58.663793+00
@@ -1781,12 +1872,14 @@ COPY public.contacts (id, full_name, email, phone_number, subject, message, stat
 15022	Vũ Tuấn Kiệt	kiet.vu@gmail.com	0918765432	Hỗ trợ thay đổi địa chỉ nhận hàng	Mình vừa đặt đơn hàng PS-20261111-P103, do đi công tác nên muốn đổi sang địa chỉ người nhà nhận giúp tại Đà Nẵng.	PENDING	2026-11-02 05:55:58.663793+00
 15028	Đinh Gia Huy	huy.dinh@gmail.com	0921098765	Đặt mua số lượng 10 đôi làm đồng phục câu lạc bộ	Câu lạc bộ bóng rổ của mình muốn đặt 10 đôi Nike Air Force 1 size từ 40-44, shop có chiết khấu theo số lượng không?	PENDING	2026-11-08 05:55:58.663793+00
 15003	Lê Nam	nam.le26@gmail.com	0901001003	Thay đổi địa chỉ	Tôi muốn cập nhật địa chỉ nhận hàng trước khi giao.	REPLIED	2026-10-16 16:32:43.284982+00
+15032	Nguyễn Nhật Trường	customer@peaksneaker.com	0909123456	Hỏi về chính sách đổi size	Tôi muốn hỏi về quy trình đổi size giày Nike AF1.	REPLIED	2026-11-17 04:59:03.349891+00
 15001	Nguyễn Minh	minh.nguyen26@gmail.com	0901001001	Tư vấn chọn size	Tôi cần tư vấn size cho bàn chân dài 25,5 cm.	PENDING	2026-10-18 14:32:43.284982+00
 15004	Phạm Linh	linh.pham26@gmail.com	0901001004	Hợp tác nội dung	Tôi muốn trao đổi về chương trình review sản phẩm.	REPLIED	2026-10-13 16:32:43.284982+00
-15005	Võ Huy	huy.vo26@gmail.com	0901001005	Hỏi về voucher	Voucher SINHVIEN12 cần cung cấp giấy tờ gì?	CLOSED	2026-10-09 16:32:43.284982+00
 15006	Đặng An	an.dang26@gmail.com	0901001006	Bảo hành sản phẩm	Xin hướng dẫn chính sách bảo hành phần đế giày.	PENDING	2026-10-06 16:32:43.284982+00
 15007	Bùi Mai	mai.bui26@gmail.com	0901001007	Đổi size sản phẩm	Tôi muốn đổi size cho đơn hàng đã nhận.	REPLIED	2026-09-30 16:32:43.284982+00
 15002	Trần Thảo	thao.tran26@gmail.com	0901001002	Kiểm tra đơn hàng	Nhờ cửa hàng kiểm tra tiến độ đóng gói đơn PS-2026-003.	PENDING	2026-10-18 08:32:43.284982+00
+15034	Trường	22130306@st.hcmuaf.edu.vn	0949844246	Chào shop	Hi	REPLIED	2026-12-09 18:51:57.36889+00
+15005	Võ Huy	huy.vo26@gmail.com	0901001005	Hỏi về voucher	Voucher SINHVIEN12 cần cung cấp giấy tờ gì?	PENDING	2026-10-09 16:32:43.284982+00
 \.
 
 
@@ -2588,7 +2681,12 @@ COPY public.images (id, product_id, image_name, is_primary, display_order, image
 --
 
 COPY public.inventory_audit_logs (id, variant_id, change_type, quantity_changed, balance_after, reason, performed_by, created_at) FROM stdin;
+2483	7	ORDER_HOLD	-1	16	Bán hàng đơn #10219	doan60398@gmail.com	2026-12-11 08:56:19.338376+00
+2484	3293	ORDER_HOLD	-1	18	Bán hàng đơn #10220	doan60398@gmail.com	2026-12-11 09:01:06.443797+00
+2485	3537	ORDER_HOLD	-1	8	Bán hàng đơn #10220	doan60398@gmail.com	2026-12-11 09:01:06.451381+00
+2486	3525	ORDER_HOLD	-1	11	Bán hàng đơn #10220	doan60398@gmail.com	2026-12-11 09:01:06.456342+00
 2267	3293	ORDER_HOLD	-1	19	Bán hàng đơn #10037	trannhattruong257@gmail.com	2026-10-20 08:25:29.709258+00
+2487	6	ORDER_HOLD	-1	8	Bán hàng đơn #10221	doan60398@gmail.com	2026-12-11 18:25:18.459242+00
 2343	3293	ORDER_HOLD	-1	18	Bán hàng đơn #10132	admin@peaksneaker.com	2026-11-17 05:29:25.001077+00
 2344	3293	RESTOCK	1	19	Khách hàng hủy đơn #10132	admin@peaksneaker.com	2026-11-17 05:30:41.626808+00
 2278	7	RESTOCK	1	17	Tự động hoàn kho do đơn VNPay quá hạn 15 phút	SYSTEM	2026-11-12 09:47:19.161407+00
@@ -4868,1192 +4966,1192 @@ COPY public.inventory_audit_logs (id, variant_id, change_type, quantity_changed,
 --
 
 COPY public.inventory_batches (id, variant_id, batch_code, supplier_name, quantity_imported, quantity_remaining, unit_cost, manufacturing_date, expiry_date, received_date, po_number, invoice_number, payment_status, is_quarantined, quarantine_reason) FROM stdin;
-397	2959	PS-LOT-2959-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1318200.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-592	3235	PS-LOT-3235-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-644	3292	PS-LOT-3292-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	980200.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-753	3414	PS-LOT-3414-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	4225000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1105	3525	PS-LOT-IB0828-010-S-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	18	12	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1168	3120	PS-LOT-3120-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1296880.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1169	3150	PS-LOT-3150-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1372280.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1170	3160	PS-LOT-3160-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1171	3220	PS-LOT-3220-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1172	3240	PS-LOT-3240-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1173	3250	PS-LOT-3250-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1174	3270	PS-LOT-3270-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1175	3280	PS-LOT-3280-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1176	3300	PS-LOT-3300-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1055600.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1177	3310	PS-LOT-3310-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1281800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1178	3330	PS-LOT-3330-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	5157360.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1179	3340	PS-LOT-3340-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1010360.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1180	3360	PS-LOT-3360-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1131000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1181	3370	PS-LOT-3370-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1182	3390	PS-LOT-3390-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	377000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1183	3450	PS-LOT-3450-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	934960.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1184	3460	PS-LOT-3460-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1311960.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1185	3480	PS-LOT-3480-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	829400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1186	3490	PS-LOT-3490-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1688960.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1124	7	PS-LOT-7-001	Công ty TNHH Phân phối PeakSneaker VN	16	17	2436000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1145	790	PS-LOT-790-001	Công ty TNHH Phân phối PeakSneaker VN	7	8	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-645	3293	PS-LOT-3293-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1030900.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-574	3215	PS-LOT-3215-001	Công ty TNHH Phân phối PeakSneaker VN	20	21	1352000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-773	3436	PS-LOT-3436-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	7452900.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-774	3437	PS-LOT-3437-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1808300.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-775	3438	PS-LOT-3438-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1808300.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-776	3439	PS-LOT-3439-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1808300.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-777	3441	PS-LOT-3441-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1808300.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-778	3442	PS-LOT-3442-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1808300.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-779	3443	PS-LOT-3443-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2366000.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-780	3444	PS-LOT-3444-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2026-02-25	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-781	3445	PS-LOT-3445-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2366000.00	2026-02-23	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-782	3446	PS-LOT-3446-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2366000.00	2026-02-21	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-783	3447	PS-LOT-3447-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2366000.00	2026-02-19	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-784	3448	PS-LOT-3448-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2026-02-17	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-785	3449	PS-LOT-3449-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1047800.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-786	3451	PS-LOT-3451-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1047800.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-787	3452	PS-LOT-3452-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1047800.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-788	3453	PS-LOT-3453-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1047800.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-789	3454	PS-LOT-3454-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	1047800.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-791	3456	PS-LOT-3456-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1470300.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-792	3457	PS-LOT-3457-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1470300.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-793	3458	PS-LOT-3458-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1470300.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-794	3459	PS-LOT-3459-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1470300.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-795	3461	PS-LOT-3461-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	659100.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-796	3462	PS-LOT-3462-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	659100.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-797	3463	PS-LOT-3463-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	659100.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-798	3464	PS-LOT-3464-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	659100.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-799	3465	PS-LOT-3465-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	659100.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-800	3466	PS-LOT-3466-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	659100.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-801	3467	PS-LOT-3467-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1250600.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-802	3468	PS-LOT-3468-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1250600.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-803	3469	PS-LOT-3469-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1250600.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-804	3471	PS-LOT-3471-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1250600.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-805	3472	PS-LOT-3472-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1250600.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-806	3473	PS-LOT-3473-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1470300.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-807	3474	PS-LOT-3474-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1470300.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-808	3475	PS-LOT-3475-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1470300.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-809	3476	PS-LOT-3476-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1470300.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-810	3477	PS-LOT-3477-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1470300.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-811	3478	PS-LOT-3478-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	1470300.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-812	3479	PS-LOT-3479-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	929500.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-993	11	PS-LOT-11-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2028000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-996	764	PS-LOT-764-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-994	766	PS-LOT-766-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2028000.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-997	767	PS-LOT-767-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2028000.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-995	768	PS-LOT-768-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-844	15	PS-LOT-15-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	1859000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-845	16	PS-LOT-16-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-847	17	PS-LOT-17-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1859000.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-846	18	PS-LOT-18-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1859000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-848	19	PS-LOT-19-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1859000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-849	35	PS-LOT-35-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1014000.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-850	36	PS-LOT-36-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	1014000.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-851	37	PS-LOT-37-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	1014000.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-43	38	PS-LOT-38-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1014000.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-44	39	PS-LOT-39-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1014000.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-852	48	PS-LOT-48-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	2822300.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-853	49	PS-LOT-49-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2822300.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-854	51	PS-LOT-51-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2822300.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-855	61	PS-LOT-61-001	Công ty TNHH Phân phối PeakSneaker VN	18	10	1014000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-856	62	PS-LOT-62-001	Công ty TNHH Phân phối PeakSneaker VN	19	17	1014000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-857	63	PS-LOT-63-001	Công ty TNHH Phân phối PeakSneaker VN	20	9	1014000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-858	64	PS-LOT-64-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1014000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-859	65	PS-LOT-65-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1014000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-860	66	PS-LOT-66-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1014000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-861	76	PS-LOT-76-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2197000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-862	77	PS-LOT-77-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-863	78	PS-LOT-78-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	2197000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-864	79	PS-LOT-79-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	2197000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-865	81	PS-LOT-81-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-866	87	PS-LOT-87-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2366000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-35	88	PS-LOT-88-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2366000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-497	89	PS-LOT-89-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2366000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-682	92	PS-LOT-92-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	2366000.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-868	108	PS-LOT-108-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2518100.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-869	109	PS-LOT-109-001	Công ty TNHH Phân phối PeakSneaker VN	18	10	2518100.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-870	111	PS-LOT-111-001	Công ty TNHH Phân phối PeakSneaker VN	20	9	2518100.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-871	112	PS-LOT-112-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	2518100.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-872	113	PS-LOT-113-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2518100.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-873	126	PS-LOT-126-001	Công ty TNHH Phân phối PeakSneaker VN	19	2	4225000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-874	127	PS-LOT-127-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	4225000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-876	128	PS-LOT-128-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	4225000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-875	129	PS-LOT-129-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	4225000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-877	131	PS-LOT-131-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	4225000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-878	151	PS-LOT-151-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	845000.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-879	152	PS-LOT-152-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	845000.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-880	153	PS-LOT-153-001	Công ty TNHH Phân phối PeakSneaker VN	14	9	845000.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-881	154	PS-LOT-154-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	845000.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-882	155	PS-LOT-155-001	Công ty TNHH Phân phối PeakSneaker VN	16	8	845000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-883	162	PS-LOT-162-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	676000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-57	163	PS-LOT-163-001	Công ty TNHH Phân phối PeakSneaker VN	8	7	676000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-884	164	PS-LOT-164-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	676000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-886	165	PS-LOT-165-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	676000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-887	166	PS-LOT-166-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	676000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-885	167	PS-LOT-167-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	676000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-888	181	PS-LOT-181-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1859000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-890	182	PS-LOT-182-001	Công ty TNHH Phân phối PeakSneaker VN	11	8	1859000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-889	183	PS-LOT-183-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1859000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-891	184	PS-LOT-184-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-893	198	PS-LOT-198-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-894	199	PS-LOT-199-001	Công ty TNHH Phân phối PeakSneaker VN	12	10	1690000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-895	201	PS-LOT-201-001	Công ty TNHH Phân phối PeakSneaker VN	14	9	1690000.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-896	202	PS-LOT-202-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1690000.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-897	203	PS-LOT-203-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-898	217	PS-LOT-217-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-899	218	PS-LOT-218-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	2197000.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-901	219	PS-LOT-219-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-900	221	PS-LOT-221-001	Công ty TNHH Phân phối PeakSneaker VN	18	17	2197000.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-902	222	PS-LOT-222-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2197000.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-903	239	PS-LOT-239-001	Công ty TNHH Phân phối PeakSneaker VN	20	11	1368900.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-905	241	PS-LOT-241-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1368900.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-904	242	PS-LOT-242-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1368900.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-907	243	PS-LOT-243-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1368900.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-906	244	PS-LOT-244-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1368900.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-908	257	PS-LOT-257-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-912	258	PS-LOT-258-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-909	259	PS-LOT-259-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1690000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-910	261	PS-LOT-261-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-911	262	PS-LOT-262-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	1690000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-913	282	PS-LOT-282-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-917	283	PS-LOT-283-001	Công ty TNHH Phân phối PeakSneaker VN	16	10	1859000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-914	284	PS-LOT-284-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-918	285	PS-LOT-285-001	Công ty TNHH Phân phối PeakSneaker VN	18	9	1859000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-915	286	PS-LOT-286-001	Công ty TNHH Phân phối PeakSneaker VN	19	16	1859000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-916	287	PS-LOT-287-001	Công ty TNHH Phân phối PeakSneaker VN	20	8	1859000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-919	301	PS-LOT-301-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1690000.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-920	302	PS-LOT-302-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-923	303	PS-LOT-303-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1690000.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-921	304	PS-LOT-304-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-922	305	PS-LOT-305-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1690000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-924	306	PS-LOT-306-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1690000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-926	326	PS-LOT-326-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	2619500.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-929	327	PS-LOT-327-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2619500.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-927	328	PS-LOT-328-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	2619500.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-928	329	PS-LOT-329-001	Công ty TNHH Phân phối PeakSneaker VN	14	8	2619500.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-931	348	PS-LOT-348-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	929500.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-932	349	PS-LOT-349-001	Công ty TNHH Phân phối PeakSneaker VN	18	16	929500.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-933	351	PS-LOT-351-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	929500.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-934	352	PS-LOT-352-001	Công ty TNHH Phân phối PeakSneaker VN	7	7	929500.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-930	353	PS-LOT-353-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	929500.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-935	369	PS-LOT-369-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1656200.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-936	372	PS-LOT-372-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1656200.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-937	373	PS-LOT-373-001	Công ty TNHH Phân phối PeakSneaker VN	10	7	1656200.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-939	374	PS-LOT-374-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1656200.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-305	412	PS-LOT-412-001	Công ty TNHH Phân phối PeakSneaker VN	4	4	1267500.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-306	413	PS-LOT-413-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1267500.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-307	414	PS-LOT-414-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1267500.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-308	415	PS-LOT-415-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1267500.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-309	416	PS-LOT-416-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-940	417	PS-LOT-417-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1267500.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-941	422	PS-LOT-422-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1521000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-943	423	PS-LOT-423-001	Công ty TNHH Phân phối PeakSneaker VN	12	6	1521000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-942	424	PS-LOT-424-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	1521000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-944	425	PS-LOT-425-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1521000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-945	426	PS-LOT-426-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1521000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-946	427	PS-LOT-427-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1521000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-947	435	PS-LOT-435-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1081600.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-948	436	PS-LOT-436-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1081600.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-949	437	PS-LOT-437-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1081600.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-950	438	PS-LOT-438-001	Công ty TNHH Phân phối PeakSneaker VN	11	9	1081600.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-951	439	PS-LOT-439-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1081600.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-952	446	PS-LOT-446-001	Công ty TNHH Phân phối PeakSneaker VN	19	8	845000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-953	448	PS-LOT-448-001	Công ty TNHH Phân phối PeakSneaker VN	7	7	845000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-955	449	PS-LOT-449-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	845000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-956	458	PS-LOT-458-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1199900.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-957	459	PS-LOT-459-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1199900.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-958	461	PS-LOT-461-001	Công ty TNHH Phân phối PeakSneaker VN	18	11	1199900.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-959	462	PS-LOT-462-001	Công ty TNHH Phân phối PeakSneaker VN	19	18	1199900.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-960	463	PS-LOT-463-001	Công ty TNHH Phân phối PeakSneaker VN	20	10	1199900.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-961	466	PS-LOT-466-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1943500.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-954	467	PS-LOT-467-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1943500.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-152	471	PS-LOT-471-001	Công ty TNHH Phân phối PeakSneaker VN	12	9	1943500.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-30	487	PS-LOT-487-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1064700.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-31	488	PS-LOT-488-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1064700.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-346	489	PS-LOT-489-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1064700.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-347	491	PS-LOT-491-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1064700.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-349	492	PS-LOT-492-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1064700.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-380	537	PS-LOT-537-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1521000.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-381	538	PS-LOT-538-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1521000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-962	541	PS-LOT-541-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1521000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-963	542	PS-LOT-542-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1521000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-964	543	PS-LOT-543-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1521000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-395	557	PS-LOT-557-001	Công ty TNHH Phân phối PeakSneaker VN	18	11	1352000.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-396	558	PS-LOT-558-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1352000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-965	559	PS-LOT-559-001	Công ty TNHH Phân phối PeakSneaker VN	20	10	1352000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-966	561	PS-LOT-561-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1352000.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-967	562	PS-LOT-562-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1352000.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-417	581	PS-LOT-581-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1571700.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-406	582	PS-LOT-582-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1571700.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-968	583	PS-LOT-583-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1571700.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-969	584	PS-LOT-584-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1571700.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-970	585	PS-LOT-585-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1571700.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-971	586	PS-LOT-586-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1571700.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-973	596	PS-LOT-596-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	2450500.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-974	597	PS-LOT-597-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	2450500.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-975	599	PS-LOT-599-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	2450500.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-972	601	PS-LOT-601-001	Công ty TNHH Phân phối PeakSneaker VN	14	13	2450500.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-976	602	PS-LOT-602-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-978	617	PS-LOT-617-001	Công ty TNHH Phân phối PeakSneaker VN	14	8	1791400.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-977	621	PS-LOT-621-001	Công ty TNHH Phân phối PeakSneaker VN	18	6	1791400.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-981	622	PS-LOT-622-001	Công ty TNHH Phân phối PeakSneaker VN	19	13	1791400.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-984	641	PS-LOT-641-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1706900.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-985	642	PS-LOT-642-001	Công ty TNHH Phân phối PeakSneaker VN	7	6	1706900.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-986	644	PS-LOT-644-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1706900.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-982	645	PS-LOT-645-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1706900.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-983	646	PS-LOT-646-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1706900.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-987	647	PS-LOT-647-001	Công ty TNHH Phân phối PeakSneaker VN	12	11	1706900.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-489	689	PS-LOT-689-001	Công ty TNHH Phân phối PeakSneaker VN	6	1	5070000.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-490	692	PS-LOT-692-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	5070000.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-481	693	PS-LOT-693-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	5070000.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-482	694	PS-LOT-694-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	5070000.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-988	695	PS-LOT-695-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	5070000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-989	712	PS-LOT-712-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1690000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-990	714	PS-LOT-714-001	Công ty TNHH Phân phối PeakSneaker VN	15	9	1690000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-991	716	PS-LOT-716-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1690000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-992	718	PS-LOT-718-001	Công ty TNHH Phân phối PeakSneaker VN	19	7	1690000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-998	782	PS-LOT-782-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1859000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-999	784	PS-LOT-784-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1859000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1000	786	PS-LOT-786-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1859000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1001	787	PS-LOT-787-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1859000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1002	792	PS-LOT-792-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	1859000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1006	835	PS-LOT-835-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1571700.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1003	836	PS-LOT-836-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1571700.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1004	837	PS-LOT-837-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1571700.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1007	838	PS-LOT-838-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1571700.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1005	839	PS-LOT-839-001	Công ty TNHH Phân phối PeakSneaker VN	12	8	1571700.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1008	857	PS-LOT-857-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1859000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1010	858	PS-LOT-858-001	Công ty TNHH Phân phối PeakSneaker VN	15	9	1859000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1012	861	PS-LOT-861-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1859000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1009	862	PS-LOT-862-001	Công ty TNHH Phân phối PeakSneaker VN	19	7	1859000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1015	878	PS-LOT-878-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1504100.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1013	879	PS-LOT-879-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1504100.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1016	881	PS-LOT-881-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1504100.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1014	882	PS-LOT-882-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1504100.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1017	883	PS-LOT-883-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1504100.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1018	893	PS-LOT-893-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1019	896	PS-LOT-896-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1020	899	PS-LOT-899-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1859000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1022	902	PS-LOT-902-001	Công ty TNHH Phân phối PeakSneaker VN	11	8	1859000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1021	903	PS-LOT-903-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1859000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1023	942	PS-LOT-942-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1859000.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1026	943	PS-LOT-943-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1859000.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1027	944	PS-LOT-944-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1024	945	PS-LOT-945-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1859000.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1028	946	PS-LOT-946-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1859000.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1025	947	PS-LOT-947-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1859000.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1032	962	PS-LOT-962-001	Công ty TNHH Phân phối PeakSneaker VN	7	2	1402700.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1029	963	PS-LOT-963-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1402700.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1030	964	PS-LOT-964-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1402700.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1033	965	PS-LOT-965-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1402700.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1031	966	PS-LOT-966-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1402700.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1034	967	PS-LOT-967-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1402700.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1035	984	PS-LOT-984-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	1267500.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1038	985	PS-LOT-985-001	Công ty TNHH Phân phối PeakSneaker VN	14	13	1267500.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1039	986	PS-LOT-986-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1267500.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1036	987	PS-LOT-987-001	Công ty TNHH Phân phối PeakSneaker VN	16	12	1267500.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1040	988	PS-LOT-988-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1267500.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1037	989	PS-LOT-989-001	Công ty TNHH Phân phối PeakSneaker VN	18	11	1267500.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1041	1008	PS-LOT-1008-001	Công ty TNHH Phân phối PeakSneaker VN	4	4	473200.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1042	1009	PS-LOT-1009-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	473200.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1043	1011	PS-LOT-1011-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	473200.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1045	1012	PS-LOT-1012-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	473200.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1044	1013	PS-LOT-1013-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	473200.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1047	1029	PS-LOT-1029-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1436500.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1049	1031	PS-LOT-1031-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1436500.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1050	1032	PS-LOT-1032-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1436500.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1048	1033	PS-LOT-1033-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1436500.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1051	1048	PS-LOT-1048-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2382900.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1052	1049	PS-LOT-1049-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2382900.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1053	1051	PS-LOT-1051-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2382900.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1054	1052	PS-LOT-1052-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2382900.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1055	1053	PS-LOT-1053-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2382900.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1056	1069	PS-LOT-1069-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	2535000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1057	1071	PS-LOT-1071-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2535000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1059	1072	PS-LOT-1072-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1060	1073	PS-LOT-1073-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2535000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1058	1074	PS-LOT-1074-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2535000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1061	1091	PS-LOT-1091-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	12675000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1064	1092	PS-LOT-1092-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	12675000.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1062	1093	PS-LOT-1093-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	12675000.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1063	1094	PS-LOT-1094-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	12675000.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-26	2352	PS-LOT-2352-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1149200.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-27	2353	PS-LOT-2353-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1149200.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-28	2354	PS-LOT-2354-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1149200.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-29	2355	PS-LOT-2355-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1149200.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-34	2356	PS-LOT-2356-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1149200.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-36	2357	PS-LOT-2357-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2822300.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-45	2358	PS-LOT-2358-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2822300.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-46	2359	PS-LOT-2359-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2822300.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-47	2361	PS-LOT-2361-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2822300.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-48	2362	PS-LOT-2362-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2822300.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-49	2363	PS-LOT-2363-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-50	2364	PS-LOT-2364-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2450500.00	2026-02-25	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-51	2365	PS-LOT-2365-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2450500.00	2026-02-23	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-52	2369	PS-LOT-2369-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-53	2371	PS-LOT-2371-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-54	2372	PS-LOT-2372-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-55	2373	PS-LOT-2373-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2197000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-56	2374	PS-LOT-2374-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2197000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-58	2437	PS-LOT-2437-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1690000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-60	2439	PS-LOT-2439-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-61	2441	PS-LOT-2441-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1859000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-62	2442	PS-LOT-2442-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1859000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-63	2443	PS-LOT-2443-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1859000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-64	2444	PS-LOT-2444-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-65	2445	PS-LOT-2445-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1859000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-66	2446	PS-LOT-2446-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1859000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-68	2448	PS-LOT-2448-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-69	2449	PS-LOT-2449-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1690000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-70	2451	PS-LOT-2451-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-71	2452	PS-LOT-2452-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1690000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-72	2453	PS-LOT-2453-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2028000.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-73	2454	PS-LOT-2454-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2028000.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-74	2455	PS-LOT-2455-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2028000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-75	2456	PS-LOT-2456-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-76	2457	PS-LOT-2457-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2028000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-77	2458	PS-LOT-2458-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2028000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-78	2459	PS-LOT-2459-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	1690000.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-79	2461	PS-LOT-2461-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-80	2462	PS-LOT-2462-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-81	2463	PS-LOT-2463-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1690000.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-82	2464	PS-LOT-2464-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-83	2465	PS-LOT-2465-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1740700.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-84	2466	PS-LOT-2466-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1740700.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-85	2467	PS-LOT-2467-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1740700.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-86	2468	PS-LOT-2468-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1740700.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-87	2469	PS-LOT-2469-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1740700.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-88	2471	PS-LOT-2471-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3126500.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-89	2472	PS-LOT-2472-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	3126500.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-90	2473	PS-LOT-2473-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3126500.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-91	2474	PS-LOT-2474-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	3126500.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-92	2475	PS-LOT-2475-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3126500.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-93	2476	PS-LOT-2476-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3126500.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-94	2477	PS-LOT-2477-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4630600.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-95	2478	PS-LOT-2478-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	4630600.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-96	2479	PS-LOT-2479-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	4630600.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-97	2481	PS-LOT-2481-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4630600.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-98	2482	PS-LOT-2482-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	4630600.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-99	2483	PS-LOT-2483-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1960400.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-100	2484	PS-LOT-2484-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1960400.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-101	2485	PS-LOT-2485-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1960400.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-103	2487	PS-LOT-2487-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1960400.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-104	2488	PS-LOT-2488-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1960400.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-105	2489	PS-LOT-2489-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	5644600.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-106	2491	PS-LOT-2491-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	5644600.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-107	2492	PS-LOT-2492-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	5644600.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-108	2493	PS-LOT-2493-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	5644600.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-109	2494	PS-LOT-2494-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	5644600.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-111	2496	PS-LOT-2496-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2366000.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-112	2497	PS-LOT-2497-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2366000.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-113	2498	PS-LOT-2498-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2366000.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-114	2499	PS-LOT-2499-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2366000.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-115	2501	PS-LOT-2501-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2873000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-116	2502	PS-LOT-2502-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2873000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-117	2503	PS-LOT-2503-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2873000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-118	2504	PS-LOT-2504-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2873000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-119	2505	PS-LOT-2505-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2873000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-120	2506	PS-LOT-2506-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2873000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-121	2507	PS-LOT-2507-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	3211000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-122	2508	PS-LOT-2508-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3211000.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-123	2509	PS-LOT-2509-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	3211000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-124	2511	PS-LOT-2511-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	3211000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-125	2512	PS-LOT-2512-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3211000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-126	2513	PS-LOT-2513-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-127	2514	PS-LOT-2514-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2535000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-128	2515	PS-LOT-2515-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-129	2516	PS-LOT-2516-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2535000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-130	2517	PS-LOT-2517-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-131	2518	PS-LOT-2518-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2535000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-132	2519	PS-LOT-2519-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	3211000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-133	2521	PS-LOT-2521-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	3211000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-134	2522	PS-LOT-2522-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	3211000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-135	2523	PS-LOT-2523-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	3211000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-136	2524	PS-LOT-2524-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3211000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-137	2525	PS-LOT-2525-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3549000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-138	2526	PS-LOT-2526-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	3549000.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-139	2527	PS-LOT-2527-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	3549000.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-140	2528	PS-LOT-2528-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3549000.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-141	2529	PS-LOT-2529-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3549000.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-142	2533	PS-LOT-2533-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2704000.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-144	2535	PS-LOT-2535-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2704000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-145	2536	PS-LOT-2536-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-146	2537	PS-LOT-2537-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-147	2538	PS-LOT-2538-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2535000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-148	2539	PS-LOT-2539-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-150	2542	PS-LOT-2542-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	2535000.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-154	2592	PS-LOT-2592-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	659100.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-155	2593	PS-LOT-2593-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	659100.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-156	2594	PS-LOT-2594-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	659100.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-157	2595	PS-LOT-2595-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	659100.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-158	2596	PS-LOT-2596-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	659100.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-159	2597	PS-LOT-2597-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-160	2598	PS-LOT-2598-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2028000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-161	2599	PS-LOT-2599-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-162	2601	PS-LOT-2601-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2028000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-163	2602	PS-LOT-2602-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2028000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-164	2603	PS-LOT-2603-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	895700.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-165	2604	PS-LOT-2604-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	895700.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-166	2605	PS-LOT-2605-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	895700.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-167	2606	PS-LOT-2606-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	895700.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-168	2607	PS-LOT-2607-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	895700.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-169	2608	PS-LOT-2608-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	895700.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-170	2609	PS-LOT-2609-001	Công ty TNHH Phân phối PeakSneaker VN	6	1	1521000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-171	2611	PS-LOT-2611-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1521000.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-172	2612	PS-LOT-2612-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1521000.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-173	2613	PS-LOT-2613-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1521000.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-174	2614	PS-LOT-2614-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1521000.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-175	2615	PS-LOT-2615-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2788500.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-176	2616	PS-LOT-2616-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2788500.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-177	2617	PS-LOT-2617-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2788500.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-178	2618	PS-LOT-2618-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2788500.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-179	2619	PS-LOT-2619-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2788500.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-180	2621	PS-LOT-2621-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3718000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-181	2622	PS-LOT-2622-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	3718000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-182	2623	PS-LOT-2623-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	3718000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-183	2624	PS-LOT-2624-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3718000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-184	2625	PS-LOT-2625-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3718000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-185	2626	PS-LOT-2626-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	3718000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-186	2627	PS-LOT-2627-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2839200.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-187	2628	PS-LOT-2628-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2839200.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-188	2629	PS-LOT-2629-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2839200.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-189	2631	PS-LOT-2631-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2839200.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-190	2632	PS-LOT-2632-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2839200.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-191	2633	PS-LOT-2633-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	3802500.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-192	2634	PS-LOT-2634-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	3802500.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-193	2635	PS-LOT-2635-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	3802500.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-194	2636	PS-LOT-2636-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3802500.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-195	2637	PS-LOT-2637-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	3802500.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-196	2638	PS-LOT-2638-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	3802500.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-198	2641	PS-LOT-2641-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1216800.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-199	2642	PS-LOT-2642-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1216800.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-200	2643	PS-LOT-2643-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1216800.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-201	2644	PS-LOT-2644-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1216800.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-202	2645	PS-LOT-2645-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2704000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-203	2646	PS-LOT-2646-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2704000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-204	2647	PS-LOT-2647-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2704000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-205	2648	PS-LOT-2648-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2704000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-206	2649	PS-LOT-2649-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2704000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-207	2651	PS-LOT-2651-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1436500.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-208	2652	PS-LOT-2652-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1436500.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-209	2653	PS-LOT-2653-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1436500.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-210	2654	PS-LOT-2654-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1436500.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-211	2655	PS-LOT-2655-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1436500.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-212	2656	PS-LOT-2656-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1436500.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-213	2657	PS-LOT-2657-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1014000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-214	2658	PS-LOT-2658-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1014000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-215	2659	PS-LOT-2659-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1014000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-216	2661	PS-LOT-2661-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1014000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-217	2662	PS-LOT-2662-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1014000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-218	2663	PS-LOT-2663-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	625300.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-219	2664	PS-LOT-2664-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	625300.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-220	2665	PS-LOT-2665-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	625300.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-221	2666	PS-LOT-2666-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	625300.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-222	2667	PS-LOT-2667-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	625300.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-223	2668	PS-LOT-2668-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	625300.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-224	2669	PS-LOT-2669-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1318200.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-225	2671	PS-LOT-2671-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1318200.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-226	2672	PS-LOT-2672-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1318200.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-227	2673	PS-LOT-2673-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1318200.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-228	2674	PS-LOT-2674-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1318200.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-229	2675	PS-LOT-2675-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3380000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-230	2676	PS-LOT-2676-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	3380000.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-231	2677	PS-LOT-2677-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	3380000.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-233	2679	PS-LOT-2679-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3380000.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-234	2681	PS-LOT-2681-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-235	2682	PS-LOT-2682-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2535000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-236	2683	PS-LOT-2683-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-237	2684	PS-LOT-2684-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2535000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-239	2686	PS-LOT-2686-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2535000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-240	2687	PS-LOT-2687-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	3549000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-241	2688	PS-LOT-2688-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3549000.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-242	2689	PS-LOT-2689-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	3549000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-243	2691	PS-LOT-2691-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	3549000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-244	2692	PS-LOT-2692-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3549000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-245	2693	PS-LOT-2693-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2112500.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-246	2694	PS-LOT-2694-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2112500.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-247	2695	PS-LOT-2695-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-248	2696	PS-LOT-2696-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2112500.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-249	2697	PS-LOT-2697-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2112500.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-250	2698	PS-LOT-2698-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2112500.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-251	2699	PS-LOT-2699-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-252	2701	PS-LOT-2701-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-253	2702	PS-LOT-2702-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2535000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-254	2703	PS-LOT-2703-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2535000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-255	2704	PS-LOT-2704-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2535000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-256	2753	PS-LOT-2753-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3464500.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-257	2754	PS-LOT-2754-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	3464500.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-258	2755	PS-LOT-2755-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3464500.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-259	2756	PS-LOT-2756-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3464500.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-260	2757	PS-LOT-2757-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3464500.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-261	2758	PS-LOT-2758-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	3464500.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-262	2759	PS-LOT-2759-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-263	2761	PS-LOT-2761-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1859000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-264	2762	PS-LOT-2762-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	1859000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-265	2763	PS-LOT-2763-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1859000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-266	2764	PS-LOT-2764-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1859000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-267	2765	PS-LOT-2765-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-268	2766	PS-LOT-2766-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1859000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-269	2767	PS-LOT-2767-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1859000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-270	2768	PS-LOT-2768-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-271	2769	PS-LOT-2769-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-272	2771	PS-LOT-2771-001	Công ty TNHH Phân phối PeakSneaker VN	8	4	2704000.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-273	2772	PS-LOT-2772-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-274	2773	PS-LOT-2773-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2704000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-275	2774	PS-LOT-2774-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2704000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-276	2775	PS-LOT-2775-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2704000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-277	2776	PS-LOT-2776-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-278	2777	PS-LOT-2777-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	2704000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-279	2778	PS-LOT-2778-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2704000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-280	2779	PS-LOT-2779-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2704000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-281	2781	PS-LOT-2781-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2704000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-282	2782	PS-LOT-2782-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2704000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-284	2784	PS-LOT-2784-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-285	2785	PS-LOT-2785-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-286	2786	PS-LOT-2786-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2028000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-287	2787	PS-LOT-2787-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2028000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-288	2788	PS-LOT-2788-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2028000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-289	2789	PS-LOT-2789-001	Công ty TNHH Phân phối PeakSneaker VN	10	3	2028000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-290	2791	PS-LOT-2791-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2028000.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-291	2792	PS-LOT-2792-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-292	2793	PS-LOT-2793-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2028000.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-293	2794	PS-LOT-2794-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2028000.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-294	2795	PS-LOT-2795-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-295	2796	PS-LOT-2796-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-296	2797	PS-LOT-2797-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-297	2798	PS-LOT-2798-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1690000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-298	2799	PS-LOT-2799-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1690000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-299	2801	PS-LOT-2801-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2704000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-300	2802	PS-LOT-2802-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2704000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-301	2803	PS-LOT-2803-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2704000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-302	2804	PS-LOT-2804-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2704000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-303	2805	PS-LOT-2805-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2704000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-304	2806	PS-LOT-2806-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2704000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-310	2807	PS-LOT-2807-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	1690000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-311	2808	PS-LOT-2808-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-312	2809	PS-LOT-2809-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1690000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-313	2811	PS-LOT-2811-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-314	2812	PS-LOT-2812-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-315	2813	PS-LOT-2813-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1588600.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-316	2814	PS-LOT-2814-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1588600.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-317	2815	PS-LOT-2815-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1588600.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-318	2816	PS-LOT-2816-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1588600.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-319	2817	PS-LOT-2817-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1588600.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-320	2818	PS-LOT-2818-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1588600.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-321	2819	PS-LOT-2819-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2028000.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-322	2821	PS-LOT-2821-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2028000.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-323	2822	PS-LOT-2822-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2028000.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-324	2823	PS-LOT-2823-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2028000.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-325	2824	PS-LOT-2824-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-326	2825	PS-LOT-2825-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2704000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-327	2826	PS-LOT-2826-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2704000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-328	2827	PS-LOT-2827-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2704000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-329	2828	PS-LOT-2828-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-330	2829	PS-LOT-2829-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2704000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-332	2832	PS-LOT-2832-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1859000.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-333	2833	PS-LOT-2833-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1859000.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-334	2834	PS-LOT-2834-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-335	2835	PS-LOT-2835-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-336	2836	PS-LOT-2836-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-337	2837	PS-LOT-2837-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-25	2839	PS-LOT-2839-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1690000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-338	2841	PS-LOT-2841-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-339	2842	PS-LOT-2842-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	1690000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-340	2843	PS-LOT-2843-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3464500.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-341	2844	PS-LOT-2844-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3464500.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-342	2845	PS-LOT-2845-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3464500.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-343	2846	PS-LOT-2846-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	3464500.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-344	2847	PS-LOT-2847-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	3464500.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-345	2848	PS-LOT-2848-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3464500.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-32	2909	PS-LOT-2909-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-33	2911	PS-LOT-2911-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	2197000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-350	2912	PS-LOT-2912-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-351	2913	PS-LOT-2913-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2197000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-352	2914	PS-LOT-2914-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2197000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-353	2915	PS-LOT-2915-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1842100.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-354	2916	PS-LOT-2916-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1842100.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-355	2917	PS-LOT-2917-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1842100.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-357	2919	PS-LOT-2919-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1842100.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-358	2921	PS-LOT-2921-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-359	2922	PS-LOT-2922-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2197000.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-360	2923	PS-LOT-2923-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-361	2924	PS-LOT-2924-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-363	2926	PS-LOT-2926-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2197000.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-364	2927	PS-LOT-2927-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	2028000.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-365	2928	PS-LOT-2928-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-366	2929	PS-LOT-2929-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2028000.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-367	2931	PS-LOT-2931-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2028000.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-368	2932	PS-LOT-2932-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-369	2933	PS-LOT-2933-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-370	2934	PS-LOT-2934-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2197000.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-371	2935	PS-LOT-2935-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-372	2936	PS-LOT-2936-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-373	2937	PS-LOT-2937-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-374	2938	PS-LOT-2938-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2197000.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-375	2939	PS-LOT-2939-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-376	2941	PS-LOT-2941-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-377	2942	PS-LOT-2942-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2535000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-378	2943	PS-LOT-2943-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2535000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-379	2944	PS-LOT-2944-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2535000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-382	2945	PS-LOT-2945-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-383	2946	PS-LOT-2946-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2535000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-384	2947	PS-LOT-2947-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2535000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-385	2948	PS-LOT-2948-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2535000.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-386	2949	PS-LOT-2949-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-387	2951	PS-LOT-2951-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2535000.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-388	2952	PS-LOT-2952-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-389	2953	PS-LOT-2953-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2535000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-390	2954	PS-LOT-2954-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2535000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-391	2955	PS-LOT-2955-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2535000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-392	2956	PS-LOT-2956-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-393	2957	PS-LOT-2957-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1318200.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-394	2958	PS-LOT-2958-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1318200.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-398	2961	PS-LOT-2961-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1318200.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-399	2962	PS-LOT-2962-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1318200.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-400	2963	PS-LOT-2963-001	Công ty TNHH Phân phối PeakSneaker VN	8	4	811200.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-401	2964	PS-LOT-2964-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	811200.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-402	2965	PS-LOT-2965-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	811200.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-403	2966	PS-LOT-2966-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	811200.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-404	2967	PS-LOT-2967-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	811200.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-405	2968	PS-LOT-2968-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	811200.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-407	2969	PS-LOT-2969-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	980200.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-408	2971	PS-LOT-2971-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	980200.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-409	2972	PS-LOT-2972-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	980200.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-410	2973	PS-LOT-2973-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	980200.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-411	2974	PS-LOT-2974-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	980200.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-413	2976	PS-LOT-2976-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2366000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-414	2977	PS-LOT-2977-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2366000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-415	2978	PS-LOT-2978-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2366000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-416	2979	PS-LOT-2979-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2366000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-418	2981	PS-LOT-2981-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2873000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-419	2982	PS-LOT-2982-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2873000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-420	2983	PS-LOT-2983-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2873000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-421	2984	PS-LOT-2984-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2873000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-422	2985	PS-LOT-2985-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2873000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-423	2986	PS-LOT-2986-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2873000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-424	2987	PS-LOT-2987-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2873000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-425	2988	PS-LOT-2988-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-426	2989	PS-LOT-2989-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2873000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-427	2991	PS-LOT-2991-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2873000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-428	2992	PS-LOT-2992-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-429	2993	PS-LOT-2993-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-430	2994	PS-LOT-2994-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2450500.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-431	2995	PS-LOT-2995-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2450500.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-432	2996	PS-LOT-2996-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2450500.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-433	2997	PS-LOT-2997-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2450500.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-434	2998	PS-LOT-2998-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2450500.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-435	2999	PS-LOT-2999-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-436	3001	PS-LOT-3001-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2450500.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-437	3002	PS-LOT-3002-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	2450500.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-438	3003	PS-LOT-3003-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2450500.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-439	3004	PS-LOT-3004-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2450500.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-440	3005	PS-LOT-3005-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2873000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-441	3006	PS-LOT-3006-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2873000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-442	3007	PS-LOT-3007-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2873000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-443	3008	PS-LOT-3008-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-444	3009	PS-LOT-3009-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2873000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-445	3011	PS-LOT-3011-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2366000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-446	3012	PS-LOT-3012-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-447	3013	PS-LOT-3013-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2366000.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-448	3014	PS-LOT-3014-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2366000.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-449	3015	PS-LOT-3015-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2366000.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-450	3016	PS-LOT-3016-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-451	3017	PS-LOT-3017-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1622400.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-452	3018	PS-LOT-3018-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1622400.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-453	3019	PS-LOT-3019-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1622400.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-37	3022	PS-LOT-3022-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	1622400.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-38	3023	PS-LOT-3023-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2873000.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-39	3024	PS-LOT-3024-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-40	3025	PS-LOT-3025-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2873000.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-41	3026	PS-LOT-3026-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2873000.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-455	3027	PS-LOT-3027-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2873000.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-456	3028	PS-LOT-3028-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-42	3089	PS-LOT-3089-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	3633500.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-457	3091	PS-LOT-3091-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	3633500.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-458	3092	PS-LOT-3092-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3633500.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-459	3093	PS-LOT-3093-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	3633500.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-460	3094	PS-LOT-3094-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	3633500.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-461	3095	PS-LOT-3095-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1115400.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-462	3096	PS-LOT-3096-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1115400.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-463	3097	PS-LOT-3097-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1115400.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-464	3098	PS-LOT-3098-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1115400.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-465	3099	PS-LOT-3099-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1115400.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-466	3101	PS-LOT-3101-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	371800.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-467	3102	PS-LOT-3102-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	371800.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-468	3103	PS-LOT-3103-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	371800.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-469	3104	PS-LOT-3104-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	371800.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-470	3105	PS-LOT-3105-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	371800.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-471	3106	PS-LOT-3106-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	371800.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-472	3107	PS-LOT-3107-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1267500.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-473	3108	PS-LOT-3108-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-474	3109	PS-LOT-3109-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1267500.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-475	3111	PS-LOT-3111-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1267500.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-476	3112	PS-LOT-3112-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-477	3113	PS-LOT-3113-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1352000.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-478	3114	PS-LOT-3114-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1352000.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-479	3115	PS-LOT-3115-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1352000.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-480	3116	PS-LOT-3116-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1352000.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-483	3117	PS-LOT-3117-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1352000.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-484	3118	PS-LOT-3118-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1352000.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-486	3121	PS-LOT-3121-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1453400.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-487	3122	PS-LOT-3122-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1453400.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-488	3123	PS-LOT-3123-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1453400.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-491	3124	PS-LOT-3124-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1453400.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-492	3125	PS-LOT-3125-001	Công ty TNHH Phân phối PeakSneaker VN	10	3	1757600.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-493	3126	PS-LOT-3126-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1757600.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-494	3127	PS-LOT-3127-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1757600.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-495	3128	PS-LOT-3128-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1757600.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-496	3129	PS-LOT-3129-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1757600.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-498	3131	PS-LOT-3131-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1605500.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-499	3132	PS-LOT-3132-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1605500.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-500	3133	PS-LOT-3133-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1605500.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-501	3134	PS-LOT-3134-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1605500.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-502	3135	PS-LOT-3135-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1605500.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-503	3136	PS-LOT-3136-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1605500.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-504	3137	PS-LOT-3137-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4208100.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-505	3138	PS-LOT-3138-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	4208100.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-506	3139	PS-LOT-3139-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	4208100.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-507	3141	PS-LOT-3141-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4208100.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-508	3142	PS-LOT-3142-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	4208100.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-509	3143	PS-LOT-3143-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	2197000.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-510	3144	PS-LOT-3144-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2197000.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-511	3145	PS-LOT-3145-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2197000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-512	3146	PS-LOT-3146-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2197000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-513	3147	PS-LOT-3147-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2197000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-514	3148	PS-LOT-3148-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2197000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-515	3149	PS-LOT-3149-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1537900.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-516	3151	PS-LOT-3151-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1537900.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-517	3152	PS-LOT-3152-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1537900.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-518	3153	PS-LOT-3153-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1537900.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-519	3154	PS-LOT-3154-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1537900.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-520	3155	PS-LOT-3155-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-521	3156	PS-LOT-3156-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-522	3157	PS-LOT-3157-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1690000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-524	3159	PS-LOT-3159-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-525	3161	PS-LOT-3161-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1639300.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-526	3162	PS-LOT-3162-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1639300.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-527	3163	PS-LOT-3163-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1639300.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-528	3164	PS-LOT-3164-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1639300.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-530	3166	PS-LOT-3166-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1639300.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-531	3167	PS-LOT-3167-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	1673100.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-532	3168	PS-LOT-3168-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1673100.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-533	3169	PS-LOT-3169-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1673100.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-534	3171	PS-LOT-3171-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1673100.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-535	3172	PS-LOT-3172-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1673100.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-536	3173	PS-LOT-3173-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-537	3174	PS-LOT-3174-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2028000.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-538	3175	PS-LOT-3175-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-539	3176	PS-LOT-3176-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2028000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-540	3177	PS-LOT-3177-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2028000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-541	3178	PS-LOT-3178-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2028000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-542	3179	PS-LOT-3179-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	1301300.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-543	3181	PS-LOT-3181-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1301300.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-544	3182	PS-LOT-3182-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1301300.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-545	3183	PS-LOT-3183-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1301300.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-546	3184	PS-LOT-3184-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1301300.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-547	3185	PS-LOT-3185-001	Công ty TNHH Phân phối PeakSneaker VN	6	1	1605500.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-548	3186	PS-LOT-3186-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1605500.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-549	3187	PS-LOT-3187-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1605500.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-550	3188	PS-LOT-3188-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1605500.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-551	3189	PS-LOT-3189-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1605500.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-552	3191	PS-LOT-3191-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2535000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-553	3192	PS-LOT-3192-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-554	3193	PS-LOT-3193-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2535000.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-555	3194	PS-LOT-3194-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2535000.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-556	3195	PS-LOT-3195-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2535000.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-557	3196	PS-LOT-3196-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-558	3197	PS-LOT-3197-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1453400.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-559	3198	PS-LOT-3198-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1453400.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-560	3199	PS-LOT-3199-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1453400.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-561	3201	PS-LOT-3201-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1453400.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-562	3202	PS-LOT-3202-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1453400.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-563	3203	PS-LOT-3203-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-564	3204	PS-LOT-3204-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-565	3205	PS-LOT-3205-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1859000.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-567	3207	PS-LOT-3207-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-568	3208	PS-LOT-3208-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1859000.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-569	3209	PS-LOT-3209-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1690000.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-570	3211	PS-LOT-3211-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-571	3212	PS-LOT-3212-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-572	3213	PS-LOT-3213-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-573	3214	PS-LOT-3214-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-575	3216	PS-LOT-3216-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1352000.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-576	3217	PS-LOT-3217-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1352000.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-577	3218	PS-LOT-3218-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1352000.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-578	3219	PS-LOT-3219-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1352000.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-579	3221	PS-LOT-3221-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1352000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-580	3222	PS-LOT-3222-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1352000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-581	3223	PS-LOT-3223-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1352000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-582	3224	PS-LOT-3224-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1352000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-583	3225	PS-LOT-3225-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1352000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-584	3226	PS-LOT-3226-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1352000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-585	3227	PS-LOT-3227-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-586	3228	PS-LOT-3228-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2028000.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-587	3229	PS-LOT-3229-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-588	3231	PS-LOT-3231-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	2028000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-589	3232	PS-LOT-3232-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2028000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-590	3233	PS-LOT-3233-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2112500.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-591	3234	PS-LOT-3234-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2112500.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-593	3236	PS-LOT-3236-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2112500.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-594	3237	PS-LOT-3237-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2112500.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-595	3238	PS-LOT-3238-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2112500.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-596	3239	PS-LOT-3239-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1352000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-597	3241	PS-LOT-3241-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1352000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-598	3242	PS-LOT-3242-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	1352000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-599	3243	PS-LOT-3243-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1352000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-600	3244	PS-LOT-3244-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1352000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-601	3245	PS-LOT-3245-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1352000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-602	3246	PS-LOT-3246-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1352000.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-603	3247	PS-LOT-3247-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1352000.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-604	3248	PS-LOT-3248-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1352000.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-605	3249	PS-LOT-3249-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1352000.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-606	3251	PS-LOT-3251-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	676000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-607	3252	PS-LOT-3252-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	676000.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-608	3253	PS-LOT-3253-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	676000.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-610	3255	PS-LOT-3255-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	676000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-611	3256	PS-LOT-3256-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	676000.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-612	3257	PS-LOT-3257-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2112500.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-613	3258	PS-LOT-3258-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2112500.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-614	3259	PS-LOT-3259-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-616	3262	PS-LOT-3262-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	2112500.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-618	3264	PS-LOT-3264-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1808300.00	2026-02-25	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-620	3265	PS-LOT-3265-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1808300.00	2026-02-23	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-621	3266	PS-LOT-3266-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1808300.00	2026-02-21	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-622	3267	PS-LOT-3267-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1808300.00	2026-02-19	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-623	3268	PS-LOT-3268-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1808300.00	2026-02-17	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-624	3269	PS-LOT-3269-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1352000.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-625	3271	PS-LOT-3271-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1352000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-626	3272	PS-LOT-3272-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1352000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-627	3273	PS-LOT-3273-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1352000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-628	3274	PS-LOT-3274-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	1352000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-629	3275	PS-LOT-3275-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-630	3276	PS-LOT-3276-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2535000.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-631	3277	PS-LOT-3277-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2535000.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-632	3278	PS-LOT-3278-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2535000.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-633	3279	PS-LOT-3279-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	2535000.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-634	3281	PS-LOT-3281-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1639300.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-635	3282	PS-LOT-3282-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1639300.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-636	3283	PS-LOT-3283-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1639300.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-637	3284	PS-LOT-3284-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1639300.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-638	3285	PS-LOT-3285-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1639300.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-639	3286	PS-LOT-3286-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1639300.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-640	3287	PS-LOT-3287-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	980200.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-641	3288	PS-LOT-3288-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	980200.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-642	3289	PS-LOT-3289-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	980200.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-643	3291	PS-LOT-3291-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	980200.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-646	3294	PS-LOT-3294-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1030900.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-647	3295	PS-LOT-3295-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1030900.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-648	3296	PS-LOT-3296-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1030900.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-649	3297	PS-LOT-3297-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1030900.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-650	3298	PS-LOT-3298-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1030900.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-651	3299	PS-LOT-3299-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1183000.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-652	3301	PS-LOT-3301-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1183000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-619	3303	PS-LOT-3303-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1183000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-653	3304	PS-LOT-3304-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1183000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-654	3305	PS-LOT-3305-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1436500.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-655	3306	PS-LOT-3306-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1436500.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-656	3307	PS-LOT-3307-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1436500.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-657	3308	PS-LOT-3308-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1436500.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-659	3311	PS-LOT-3311-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1183000.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-660	3312	PS-LOT-3312-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1183000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-661	3313	PS-LOT-3313-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1183000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-662	3314	PS-LOT-3314-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1183000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-663	3315	PS-LOT-3315-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1183000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-664	3316	PS-LOT-3316-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1183000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-665	3317	PS-LOT-3317-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1267500.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-666	3318	PS-LOT-3318-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1267500.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-667	3319	PS-LOT-3319-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1267500.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-668	3321	PS-LOT-3321-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1267500.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-669	3322	PS-LOT-3322-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	1267500.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-670	3323	PS-LOT-3323-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1267500.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-671	3324	PS-LOT-3324-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-672	3325	PS-LOT-3325-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1267500.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-673	3326	PS-LOT-3326-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1267500.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-674	3327	PS-LOT-3327-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1267500.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-675	3328	PS-LOT-3328-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-676	3329	PS-LOT-3329-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	5779800.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-677	3331	PS-LOT-3331-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	5779800.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-678	3332	PS-LOT-3332-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	5779800.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-679	3333	PS-LOT-3333-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	5779800.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-680	3334	PS-LOT-3334-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	5779800.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-681	3335	PS-LOT-3335-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1132300.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-683	3336	PS-LOT-3336-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1132300.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-684	3337	PS-LOT-3337-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1132300.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-685	3338	PS-LOT-3338-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	1132300.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-686	3339	PS-LOT-3339-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1132300.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-687	3341	PS-LOT-3341-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2940600.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-688	3342	PS-LOT-3342-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2940600.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-689	3343	PS-LOT-3343-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2940600.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-690	3344	PS-LOT-3344-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2940600.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-691	3345	PS-LOT-3345-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2940600.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-692	3346	PS-LOT-3346-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2940600.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-693	3347	PS-LOT-3347-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2704000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-694	3348	PS-LOT-3348-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-695	3349	PS-LOT-3349-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2704000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-696	3351	PS-LOT-3351-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2704000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-697	3352	PS-LOT-3352-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-698	3353	PS-LOT-3353-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	845000.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-699	3354	PS-LOT-3354-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	845000.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-700	3355	PS-LOT-3355-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	845000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-701	3356	PS-LOT-3356-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	845000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-702	3357	PS-LOT-3357-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	845000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-703	3358	PS-LOT-3358-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	845000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-705	3361	PS-LOT-3361-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1267500.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-706	3362	PS-LOT-3362-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1267500.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-707	3363	PS-LOT-3363-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1267500.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-708	3364	PS-LOT-3364-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1267500.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-709	3365	PS-LOT-3365-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-710	3366	PS-LOT-3366-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1859000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-712	3367	PS-LOT-3367-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1859000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-713	3368	PS-LOT-3368-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-714	3369	PS-LOT-3369-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-715	3371	PS-LOT-3371-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2298400.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-716	3372	PS-LOT-3372-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2298400.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-717	3373	PS-LOT-3373-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2298400.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-718	3374	PS-LOT-3374-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2298400.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-719	3375	PS-LOT-3375-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2298400.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-720	3376	PS-LOT-3376-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2298400.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-711	3377	PS-LOT-3377-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-721	3378	PS-LOT-3378-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2535000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-722	3379	PS-LOT-3379-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-723	3381	PS-LOT-3381-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-724	3382	PS-LOT-3382-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2535000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-725	3383	PS-LOT-3383-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	6726200.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-726	3384	PS-LOT-3384-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	6726200.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-727	3385	PS-LOT-3385-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	6726200.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-728	3386	PS-LOT-3386-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	6726200.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-729	3387	PS-LOT-3387-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	6726200.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-730	3388	PS-LOT-3388-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	6726200.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-731	3389	PS-LOT-3389-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	422500.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-732	3391	PS-LOT-3391-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	422500.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-733	3392	PS-LOT-3392-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	422500.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-734	3393	PS-LOT-3393-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	422500.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-735	3394	PS-LOT-3394-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	422500.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-736	3395	PS-LOT-3395-001	Công ty TNHH Phân phối PeakSneaker VN	8	4	692900.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-737	3396	PS-LOT-3396-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	692900.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-738	3397	PS-LOT-3397-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	692900.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-739	3398	PS-LOT-3398-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	692900.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-740	3399	PS-LOT-3399-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	692900.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-741	3401	PS-LOT-3401-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1690000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-742	3402	PS-LOT-3402-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1690000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-743	3403	PS-LOT-3403-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-744	3404	PS-LOT-3404-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-745	3405	PS-LOT-3405-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-746	3406	PS-LOT-3406-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-748	3408	PS-LOT-3408-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	3447600.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-749	3409	PS-LOT-3409-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3447600.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-750	3411	PS-LOT-3411-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3447600.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1	52	PS-LOT-52-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2822300.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-2	53	PS-LOT-53-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2822300.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-13	445	PS-LOT-445-001	Công ty TNHH Phân phối PeakSneaker VN	18	16	845000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-14	447	PS-LOT-447-001	Công ty TNHH Phân phối PeakSneaker VN	20	15	845000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-15	468	PS-LOT-468-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1943500.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-3	2345	PS-LOT-2345-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1859000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-4	2346	PS-LOT-2346-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1859000.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-5	2347	PS-LOT-2347-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1859000.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-21	2348	PS-LOT-2348-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-22	2349	PS-LOT-2349-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1859000.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-23	2351	PS-LOT-2351-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	1149200.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-6	2366	PS-LOT-2366-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2450500.00	2026-02-21	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-7	2367	PS-LOT-2367-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	2450500.00	2026-02-19	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-8	2368	PS-LOT-2368-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2450500.00	2026-02-17	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-9	2435	PS-LOT-2435-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-10	2436	PS-LOT-2436-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-11	2531	PS-LOT-2531-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2704000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-12	2532	PS-LOT-2532-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2704000.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-16	2747	PS-LOT-2747-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2568800.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-17	2748	PS-LOT-2748-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2568800.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-18	2749	PS-LOT-2749-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2568800.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-19	2751	PS-LOT-2751-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2568800.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-20	2752	PS-LOT-2752-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2568800.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-24	2838	PS-LOT-2838-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-751	3412	PS-LOT-3412-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3447600.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-752	3413	PS-LOT-3413-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4225000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-754	3415	PS-LOT-3415-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	4225000.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-755	3416	PS-LOT-3416-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	4225000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-756	3417	PS-LOT-3417-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4225000.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-757	3418	PS-LOT-3418-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	4225000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-758	3419	PS-LOT-3419-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	2061800.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-759	3421	PS-LOT-3421-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2061800.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-760	3422	PS-LOT-3422-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2061800.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-761	3423	PS-LOT-3423-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2061800.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-762	3424	PS-LOT-3424-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2061800.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-763	3425	PS-LOT-3425-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1673100.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-764	3426	PS-LOT-3426-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1673100.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-765	3427	PS-LOT-3427-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1673100.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-766	3428	PS-LOT-3428-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1673100.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-767	3429	PS-LOT-3429-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1673100.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-59	2438	PS-LOT-2438-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1690000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-67	2447	PS-LOT-2447-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-102	2486	PS-LOT-2486-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1960400.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-110	2495	PS-LOT-2495-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2366000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-143	2534	PS-LOT-2534-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2704000.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-149	2541	PS-LOT-2541-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-151	469	PS-LOT-469-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1943500.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-153	2591	PS-LOT-2591-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	659100.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-197	2639	PS-LOT-2639-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1216800.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-232	2678	PS-LOT-2678-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3380000.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-238	2685	PS-LOT-2685-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-283	2783	PS-LOT-2783-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-331	2831	PS-LOT-2831-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-348	3302	PS-LOT-3302-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1183000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-356	2918	PS-LOT-2918-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1842100.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-362	2925	PS-LOT-2925-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-412	2975	PS-LOT-2975-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2366000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-454	3021	PS-LOT-3021-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1622400.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-485	3119	PS-LOT-3119-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1453400.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-523	3158	PS-LOT-3158-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1690000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-529	3165	PS-LOT-3165-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1639300.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-566	3206	PS-LOT-3206-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-609	3254	PS-LOT-3254-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	676000.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-615	3261	PS-LOT-3261-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2112500.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-617	3263	PS-LOT-3263-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1808300.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-658	3309	PS-LOT-3309-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1436500.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-704	3359	PS-LOT-3359-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1267500.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-747	3407	PS-LOT-3407-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3447600.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-790	3455	PS-LOT-3455-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1470300.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-825	3494	PS-LOT-3494-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1030900.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-831	3501	PS-LOT-3501-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3380000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-833	3503	PS-LOT-3503-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	507000.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-867	91	PS-LOT-91-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	2366000.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-892	185	PS-LOT-185-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1859000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-925	325	PS-LOT-325-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2619500.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-938	371	PS-LOT-371-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1656200.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-979	618	PS-LOT-618-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1791400.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-980	623	PS-LOT-623-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1791400.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1011	859	PS-LOT-859-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1859000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1046	1028	PS-LOT-1028-001	Công ty TNHH Phân phối PeakSneaker VN	1	1	1436500.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1065	1095	PS-LOT-1095-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	12675000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1066	1111	PS-LOT-1111-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	4225000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1069	1112	PS-LOT-1112-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4225000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1067	1113	PS-LOT-1113-001	Công ty TNHH Phân phối PeakSneaker VN	14	12	4225000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1070	1114	PS-LOT-1114-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	4225000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1071	1115	PS-LOT-1115-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	4225000.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1068	1116	PS-LOT-1116-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4225000.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1072	1132	PS-LOT-1132-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2720900.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1073	1133	PS-LOT-1133-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2720900.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1076	1134	PS-LOT-1134-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2720900.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1074	1135	PS-LOT-1135-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	2720900.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1075	1136	PS-LOT-1136-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2720900.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1077	1137	PS-LOT-1137-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2720900.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1078	1153	PS-LOT-1153-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2366000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1081	1154	PS-LOT-1154-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2366000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1079	1155	PS-LOT-1155-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2366000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1082	1156	PS-LOT-1156-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2366000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1083	1157	PS-LOT-1157-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2366000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1080	1158	PS-LOT-1158-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2366000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1084	1174	PS-LOT-1174-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2247700.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1085	1175	PS-LOT-1175-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2247700.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1088	1176	PS-LOT-1176-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2247700.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1086	1177	PS-LOT-1177-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2247700.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1087	1178	PS-LOT-1178-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2247700.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1089	1179	PS-LOT-1179-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2247700.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1090	1195	PS-LOT-1195-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1183000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1092	1196	PS-LOT-1196-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1183000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1091	1197	PS-LOT-1197-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1183000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1093	1198	PS-LOT-1198-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1183000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1094	1199	PS-LOT-1199-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1183000.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-768	3431	PS-LOT-3431-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	7452900.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-769	3432	PS-LOT-3432-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	7452900.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-770	3433	PS-LOT-3433-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	7452900.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-771	3434	PS-LOT-3434-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	7452900.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-772	3435	PS-LOT-3435-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	7452900.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-813	3481	PS-LOT-3481-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	929500.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-814	3482	PS-LOT-3482-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	929500.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-815	3483	PS-LOT-3483-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	929500.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-816	3484	PS-LOT-3484-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	929500.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-817	3485	PS-LOT-3485-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1892800.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-818	3486	PS-LOT-3486-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1892800.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-819	3487	PS-LOT-3487-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1892800.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-820	3488	PS-LOT-3488-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1892800.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-821	3489	PS-LOT-3489-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1892800.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-822	3491	PS-LOT-3491-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1030900.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-823	3492	PS-LOT-3492-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1030900.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-824	3493	PS-LOT-3493-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1030900.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-826	3495	PS-LOT-3495-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1030900.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-827	3496	PS-LOT-3496-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1030900.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-828	3497	PS-LOT-3497-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3380000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-829	3498	PS-LOT-3498-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	3380000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-830	3499	PS-LOT-3499-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3380000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-832	3502	PS-LOT-3502-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	3380000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-834	3504	PS-LOT-3504-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	507000.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-835	3505	PS-LOT-3505-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	507000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-836	3506	PS-LOT-3506-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	507000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-837	3507	PS-LOT-3507-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	507000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-838	3508	PS-LOT-3508-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	507000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-839	3509	PS-LOT-3509-001	Công ty TNHH Phân phối PeakSneaker VN	10	3	642200.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-840	3511	PS-LOT-3511-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	642200.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-841	3512	PS-LOT-3512-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	642200.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-842	3513	PS-LOT-3513-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	642200.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-843	3514	PS-LOT-3514-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	642200.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1095	3515	PS-LOT-IO0925-286-ONESIZE-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	20	20	400200.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1096	3516	PS-LOT-KE7099-ONESIZE-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	18	1	295800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1098	3517	PS-LOT-SX6888-010-S-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	18	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1100	3518	PS-LOT-SX6888-010-M-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	21	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1097	3519	PS-LOT-SX6888-010-L-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	24	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1099	3520	PS-LOT-SX6888-010-XL-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	27	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1102	3521	PS-LOT-SX6889-010-S-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	18	11	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1104	3522	PS-LOT-SX6889-010-M-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	21	18	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1103	3523	PS-LOT-SX6889-010-L-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	24	10	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1101	3524	PS-LOT-SX6889-010-XL-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	27	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1107	3526	PS-LOT-IB0828-010-M-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	21	19	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1108	3527	PS-LOT-IB0828-010-L-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	24	11	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1106	3528	PS-LOT-IB0828-010-XL-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	27	0	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1109	3529	PS-LOT-DX9632-010-S-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	18	13	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1111	3530	PS-LOT-DX9632-010-M-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	21	20	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1110	3531	PS-LOT-DX9632-010-L-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	24	12	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1112	3532	PS-LOT-DX9632-010-XL-001	PEAKSNEAKER_ACCESSORY_SUPPLIER	27	0	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1113	3533	PS-LOT-120110-ONESIZE-001	JASON_MARKK_VN_SUPPLIER	18	14	266220.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1114	3534	PS-LOT-130310-ONESIZE-001	JASON_MARKK_VN_SUPPLIER	18	9	370620.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1115	3535	PS-LOT-300110-ONESIZE-001	JASON_MARKK_VN_SUPPLIER	19	19	266220.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1116	3536	PS-LOT-310110-ONESIZE-001	JASON_MARKK_VN_SUPPLIER	18	14	225620.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1117	3537	PS-LOT-110110-ONESIZE-001	JASON_MARKK_VN_SUPPLIER	18	9	266220.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1121	3	PS-LOT-3-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1122	5	PS-LOT-5-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1123	6	PS-LOT-6-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	2436000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1125	9	PS-LOT-9-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2204000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1126	10	PS-LOT-10-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2204000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1127	40	PS-LOT-40-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	904800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1128	50	PS-LOT-50-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2518360.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1129	90	PS-LOT-90-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	2111200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1130	110	PS-LOT-110-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	2246920.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1131	150	PS-LOT-150-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	754000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1132	180	PS-LOT-180-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1133	200	PS-LOT-200-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1134	220	PS-LOT-220-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1960400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1135	240	PS-LOT-240-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1221480.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1136	330	PS-LOT-330-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	2337400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1137	350	PS-LOT-350-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	829400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1138	440	PS-LOT-440-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	965120.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1139	460	PS-LOT-460-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1070680.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1140	470	PS-LOT-470-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1734200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1141	490	PS-LOT-490-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	950040.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1142	560	PS-LOT-560-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1143	620	PS-LOT-620-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1598480.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1144	710	PS-LOT-710-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1146	840	PS-LOT-840-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1402440.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1147	860	PS-LOT-860-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1148	900	PS-LOT-900-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1149	1050	PS-LOT-1050-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2126280.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1150	2370	PS-LOT-2370-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1960400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1151	2440	PS-LOT-2440-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1152	2500	PS-LOT-2500-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2111200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1153	2530	PS-LOT-2530-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3166800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1154	2640	PS-LOT-2640-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1085760.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1155	2650	PS-LOT-2650-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2412800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1156	2680	PS-LOT-2680-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3016000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1157	2700	PS-LOT-2700-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1158	2760	PS-LOT-2760-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1159	2770	PS-LOT-2770-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1160	2800	PS-LOT-2800-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1161	2910	PS-LOT-2910-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1960400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1162	2920	PS-LOT-2920-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1643720.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1163	2940	PS-LOT-2940-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1164	2950	PS-LOT-2950-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1165	2970	PS-LOT-2970-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	874640.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1166	2980	PS-LOT-2980-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2111200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1167	3000	PS-LOT-3000-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2186600.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1120	2	PS-LOT-2-001	Công ty TNHH Phân phối PeakSneaker VN	8	7	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1118	3538	PS-LOT-140110-ONESIZE-001	JASON_MARKK_VN_SUPPLIER	18	3	225620.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	\N	PAID	f	\N
-1119	1	PS-LOT-1-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	\N	PAID	f	\N
+1123	6	PS-LOT-6-001	Công ty TNHH Phân phối PeakSneaker VN	9	8	2436000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01123	PAID	f	\N
+397	2959	PS-LOT-2959-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1318200.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00397	PAID	f	\N
+1095	3515	PS-LOT-IO0925-286-ONESIZE-001	Công ty TNHH Phụ kiện PeakSneaker VN	20	20	400200.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01095	PAID	f	\N
+1096	3516	PS-LOT-KE7099-ONESIZE-001	Công ty TNHH Phụ kiện PeakSneaker VN	18	1	295800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01096	PAID	f	\N
+1098	3517	PS-LOT-SX6888-010-S-001	Công ty TNHH Phụ kiện PeakSneaker VN	18	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01098	PAID	f	\N
+1100	3518	PS-LOT-SX6888-010-M-001	Công ty TNHH Phụ kiện PeakSneaker VN	21	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01100	PAID	f	\N
+1097	3519	PS-LOT-SX6888-010-L-001	Công ty TNHH Phụ kiện PeakSneaker VN	24	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01097	PAID	f	\N
+1099	3520	PS-LOT-SX6888-010-XL-001	Công ty TNHH Phụ kiện PeakSneaker VN	27	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01099	PAID	f	\N
+1102	3521	PS-LOT-SX6889-010-S-001	Công ty TNHH Phụ kiện PeakSneaker VN	18	11	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01102	PAID	f	\N
+1104	3522	PS-LOT-SX6889-010-M-001	Công ty TNHH Phụ kiện PeakSneaker VN	21	18	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01104	PAID	f	\N
+1103	3523	PS-LOT-SX6889-010-L-001	Công ty TNHH Phụ kiện PeakSneaker VN	24	10	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01103	PAID	f	\N
+1101	3524	PS-LOT-SX6889-010-XL-001	Công ty TNHH Phụ kiện PeakSneaker VN	27	0	324800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01101	PAID	f	\N
+1107	3526	PS-LOT-IB0828-010-M-001	Công ty TNHH Phụ kiện PeakSneaker VN	21	19	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01107	PAID	f	\N
+1108	3527	PS-LOT-IB0828-010-L-001	Công ty TNHH Phụ kiện PeakSneaker VN	24	11	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01108	PAID	f	\N
+1117	3537	PS-LOT-110110-ONESIZE-001	Công ty Phân phối Jason Markk VN	18	8	266220.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01117	PAID	f	\N
+1106	3528	PS-LOT-IB0828-010-XL-001	Công ty TNHH Phụ kiện PeakSneaker VN	27	0	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01106	PAID	f	\N
+1109	3529	PS-LOT-DX9632-010-S-001	Công ty TNHH Phụ kiện PeakSneaker VN	18	13	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01109	PAID	f	\N
+1111	3530	PS-LOT-DX9632-010-M-001	Công ty TNHH Phụ kiện PeakSneaker VN	21	20	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01111	PAID	f	\N
+1110	3531	PS-LOT-DX9632-010-L-001	Công ty TNHH Phụ kiện PeakSneaker VN	24	12	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01110	PAID	f	\N
+1112	3532	PS-LOT-DX9632-010-XL-001	Công ty TNHH Phụ kiện PeakSneaker VN	27	0	353800.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01112	PAID	f	\N
+1113	3533	PS-LOT-120110-ONESIZE-001	Công ty Phân phối Jason Markk VN	18	14	266220.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01113	PAID	f	\N
+1114	3534	PS-LOT-130310-ONESIZE-001	Công ty Phân phối Jason Markk VN	18	9	370620.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01114	PAID	f	\N
+1115	3535	PS-LOT-300110-ONESIZE-001	Công ty Phân phối Jason Markk VN	19	19	266220.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01115	PAID	f	\N
+1116	3536	PS-LOT-310110-ONESIZE-001	Công ty Phân phối Jason Markk VN	18	14	225620.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01116	PAID	f	\N
+788	3453	PS-LOT-3453-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1047800.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00788	PAID	f	\N
+789	3454	PS-LOT-3454-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	1047800.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00789	PAID	f	\N
+791	3456	PS-LOT-3456-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1470300.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00791	PAID	f	\N
+792	3457	PS-LOT-3457-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1470300.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00792	PAID	f	\N
+793	3458	PS-LOT-3458-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1470300.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00793	PAID	f	\N
+794	3459	PS-LOT-3459-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1470300.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00794	PAID	f	\N
+795	3461	PS-LOT-3461-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	659100.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00795	PAID	f	\N
+796	3462	PS-LOT-3462-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	659100.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00796	PAID	f	\N
+797	3463	PS-LOT-3463-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	659100.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00797	PAID	f	\N
+798	3464	PS-LOT-3464-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	659100.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00798	PAID	f	\N
+799	3465	PS-LOT-3465-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	659100.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00799	PAID	f	\N
+800	3466	PS-LOT-3466-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	659100.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00800	PAID	f	\N
+801	3467	PS-LOT-3467-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1250600.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00801	PAID	f	\N
+802	3468	PS-LOT-3468-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1250600.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00802	PAID	f	\N
+803	3469	PS-LOT-3469-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1250600.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00803	PAID	f	\N
+804	3471	PS-LOT-3471-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1250600.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00804	PAID	f	\N
+805	3472	PS-LOT-3472-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1250600.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00805	PAID	f	\N
+806	3473	PS-LOT-3473-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1470300.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00806	PAID	f	\N
+807	3474	PS-LOT-3474-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1470300.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00807	PAID	f	\N
+808	3475	PS-LOT-3475-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1470300.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00808	PAID	f	\N
+809	3476	PS-LOT-3476-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1470300.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00809	PAID	f	\N
+810	3477	PS-LOT-3477-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1470300.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00810	PAID	f	\N
+811	3478	PS-LOT-3478-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	1470300.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00811	PAID	f	\N
+812	3479	PS-LOT-3479-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	929500.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00812	PAID	f	\N
+993	11	PS-LOT-11-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2028000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00993	PAID	f	\N
+996	764	PS-LOT-764-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00996	PAID	f	\N
+994	766	PS-LOT-766-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2028000.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00994	PAID	f	\N
+997	767	PS-LOT-767-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2028000.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00997	PAID	f	\N
+995	768	PS-LOT-768-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00995	PAID	f	\N
+844	15	PS-LOT-15-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	1859000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00844	PAID	f	\N
+592	3235	PS-LOT-3235-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00592	PAID	f	\N
+845	16	PS-LOT-16-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00845	PAID	f	\N
+847	17	PS-LOT-17-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1859000.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00847	PAID	f	\N
+846	18	PS-LOT-18-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1859000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00846	PAID	f	\N
+848	19	PS-LOT-19-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1859000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00848	PAID	f	\N
+849	35	PS-LOT-35-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1014000.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00849	PAID	f	\N
+850	36	PS-LOT-36-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	1014000.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00850	PAID	f	\N
+851	37	PS-LOT-37-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	1014000.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00851	PAID	f	\N
+43	38	PS-LOT-38-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1014000.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00043	PAID	f	\N
+44	39	PS-LOT-39-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1014000.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00044	PAID	f	\N
+852	48	PS-LOT-48-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	2822300.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00852	PAID	f	\N
+853	49	PS-LOT-49-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2822300.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00853	PAID	f	\N
+854	51	PS-LOT-51-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2822300.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00854	PAID	f	\N
+855	61	PS-LOT-61-001	Công ty TNHH Phân phối PeakSneaker VN	18	10	1014000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00855	PAID	f	\N
+856	62	PS-LOT-62-001	Công ty TNHH Phân phối PeakSneaker VN	19	17	1014000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00856	PAID	f	\N
+857	63	PS-LOT-63-001	Công ty TNHH Phân phối PeakSneaker VN	20	9	1014000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00857	PAID	f	\N
+858	64	PS-LOT-64-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1014000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00858	PAID	f	\N
+859	65	PS-LOT-65-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1014000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00859	PAID	f	\N
+860	66	PS-LOT-66-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1014000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00860	PAID	f	\N
+861	76	PS-LOT-76-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2197000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00861	PAID	f	\N
+862	77	PS-LOT-77-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00862	PAID	f	\N
+863	78	PS-LOT-78-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	2197000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00863	PAID	f	\N
+864	79	PS-LOT-79-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	2197000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00864	PAID	f	\N
+865	81	PS-LOT-81-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00865	PAID	f	\N
+866	87	PS-LOT-87-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2366000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00866	PAID	f	\N
+35	88	PS-LOT-88-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2366000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00035	PAID	f	\N
+497	89	PS-LOT-89-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2366000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00497	PAID	f	\N
+682	92	PS-LOT-92-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	2366000.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00682	PAID	f	\N
+868	108	PS-LOT-108-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2518100.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00868	PAID	f	\N
+869	109	PS-LOT-109-001	Công ty TNHH Phân phối PeakSneaker VN	18	10	2518100.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00869	PAID	f	\N
+870	111	PS-LOT-111-001	Công ty TNHH Phân phối PeakSneaker VN	20	9	2518100.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00870	PAID	f	\N
+871	112	PS-LOT-112-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	2518100.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00871	PAID	f	\N
+872	113	PS-LOT-113-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2518100.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00872	PAID	f	\N
+873	126	PS-LOT-126-001	Công ty TNHH Phân phối PeakSneaker VN	19	2	4225000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00873	PAID	f	\N
+874	127	PS-LOT-127-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	4225000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00874	PAID	f	\N
+876	128	PS-LOT-128-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	4225000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00876	PAID	f	\N
+875	129	PS-LOT-129-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	4225000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00875	PAID	f	\N
+877	131	PS-LOT-131-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	4225000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00877	PAID	f	\N
+878	151	PS-LOT-151-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	845000.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00878	PAID	f	\N
+879	152	PS-LOT-152-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	845000.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00879	PAID	f	\N
+880	153	PS-LOT-153-001	Công ty TNHH Phân phối PeakSneaker VN	14	9	845000.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00880	PAID	f	\N
+881	154	PS-LOT-154-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	845000.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00881	PAID	f	\N
+882	155	PS-LOT-155-001	Công ty TNHH Phân phối PeakSneaker VN	16	8	845000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00882	PAID	f	\N
+883	162	PS-LOT-162-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	676000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00883	PAID	f	\N
+57	163	PS-LOT-163-001	Công ty TNHH Phân phối PeakSneaker VN	8	7	676000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00057	PAID	f	\N
+884	164	PS-LOT-164-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	676000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00884	PAID	f	\N
+886	165	PS-LOT-165-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	676000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00886	PAID	f	\N
+887	166	PS-LOT-166-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	676000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00887	PAID	f	\N
+885	167	PS-LOT-167-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	676000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00885	PAID	f	\N
+888	181	PS-LOT-181-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1859000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00888	PAID	f	\N
+890	182	PS-LOT-182-001	Công ty TNHH Phân phối PeakSneaker VN	11	8	1859000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00890	PAID	f	\N
+889	183	PS-LOT-183-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1859000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00889	PAID	f	\N
+891	184	PS-LOT-184-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00891	PAID	f	\N
+893	198	PS-LOT-198-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00893	PAID	f	\N
+894	199	PS-LOT-199-001	Công ty TNHH Phân phối PeakSneaker VN	12	10	1690000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00894	PAID	f	\N
+895	201	PS-LOT-201-001	Công ty TNHH Phân phối PeakSneaker VN	14	9	1690000.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00895	PAID	f	\N
+896	202	PS-LOT-202-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1690000.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00896	PAID	f	\N
+897	203	PS-LOT-203-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00897	PAID	f	\N
+898	217	PS-LOT-217-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00898	PAID	f	\N
+899	218	PS-LOT-218-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	2197000.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00899	PAID	f	\N
+901	219	PS-LOT-219-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00901	PAID	f	\N
+900	221	PS-LOT-221-001	Công ty TNHH Phân phối PeakSneaker VN	18	17	2197000.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00900	PAID	f	\N
+902	222	PS-LOT-222-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2197000.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00902	PAID	f	\N
+903	239	PS-LOT-239-001	Công ty TNHH Phân phối PeakSneaker VN	20	11	1368900.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00903	PAID	f	\N
+905	241	PS-LOT-241-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1368900.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00905	PAID	f	\N
+904	242	PS-LOT-242-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1368900.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00904	PAID	f	\N
+907	243	PS-LOT-243-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1368900.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00907	PAID	f	\N
+906	244	PS-LOT-244-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1368900.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00906	PAID	f	\N
+908	257	PS-LOT-257-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00908	PAID	f	\N
+912	258	PS-LOT-258-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00912	PAID	f	\N
+909	259	PS-LOT-259-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1690000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00909	PAID	f	\N
+910	261	PS-LOT-261-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00910	PAID	f	\N
+911	262	PS-LOT-262-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	1690000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00911	PAID	f	\N
+913	282	PS-LOT-282-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00913	PAID	f	\N
+917	283	PS-LOT-283-001	Công ty TNHH Phân phối PeakSneaker VN	16	10	1859000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00917	PAID	f	\N
+914	284	PS-LOT-284-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00914	PAID	f	\N
+918	285	PS-LOT-285-001	Công ty TNHH Phân phối PeakSneaker VN	18	9	1859000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00918	PAID	f	\N
+915	286	PS-LOT-286-001	Công ty TNHH Phân phối PeakSneaker VN	19	16	1859000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00915	PAID	f	\N
+916	287	PS-LOT-287-001	Công ty TNHH Phân phối PeakSneaker VN	20	8	1859000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00916	PAID	f	\N
+919	301	PS-LOT-301-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1690000.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00919	PAID	f	\N
+920	302	PS-LOT-302-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00920	PAID	f	\N
+923	303	PS-LOT-303-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1690000.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00923	PAID	f	\N
+921	304	PS-LOT-304-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00921	PAID	f	\N
+922	305	PS-LOT-305-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1690000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00922	PAID	f	\N
+924	306	PS-LOT-306-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1690000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00924	PAID	f	\N
+926	326	PS-LOT-326-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	2619500.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00926	PAID	f	\N
+929	327	PS-LOT-327-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2619500.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00929	PAID	f	\N
+927	328	PS-LOT-328-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	2619500.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00927	PAID	f	\N
+928	329	PS-LOT-329-001	Công ty TNHH Phân phối PeakSneaker VN	14	8	2619500.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00928	PAID	f	\N
+931	348	PS-LOT-348-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	929500.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00931	PAID	f	\N
+932	349	PS-LOT-349-001	Công ty TNHH Phân phối PeakSneaker VN	18	16	929500.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00932	PAID	f	\N
+933	351	PS-LOT-351-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	929500.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00933	PAID	f	\N
+934	352	PS-LOT-352-001	Công ty TNHH Phân phối PeakSneaker VN	7	7	929500.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00934	PAID	f	\N
+930	353	PS-LOT-353-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	929500.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00930	PAID	f	\N
+935	369	PS-LOT-369-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1656200.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00935	PAID	f	\N
+936	372	PS-LOT-372-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1656200.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00936	PAID	f	\N
+937	373	PS-LOT-373-001	Công ty TNHH Phân phối PeakSneaker VN	10	7	1656200.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00937	PAID	f	\N
+939	374	PS-LOT-374-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1656200.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00939	PAID	f	\N
+305	412	PS-LOT-412-001	Công ty TNHH Phân phối PeakSneaker VN	4	4	1267500.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00305	PAID	f	\N
+306	413	PS-LOT-413-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1267500.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00306	PAID	f	\N
+307	414	PS-LOT-414-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1267500.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00307	PAID	f	\N
+308	415	PS-LOT-415-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1267500.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00308	PAID	f	\N
+309	416	PS-LOT-416-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00309	PAID	f	\N
+940	417	PS-LOT-417-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1267500.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00940	PAID	f	\N
+941	422	PS-LOT-422-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1521000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00941	PAID	f	\N
+943	423	PS-LOT-423-001	Công ty TNHH Phân phối PeakSneaker VN	12	6	1521000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00943	PAID	f	\N
+942	424	PS-LOT-424-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	1521000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00942	PAID	f	\N
+944	425	PS-LOT-425-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1521000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00944	PAID	f	\N
+945	426	PS-LOT-426-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1521000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00945	PAID	f	\N
+946	427	PS-LOT-427-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1521000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00946	PAID	f	\N
+947	435	PS-LOT-435-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1081600.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00947	PAID	f	\N
+948	436	PS-LOT-436-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1081600.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00948	PAID	f	\N
+949	437	PS-LOT-437-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1081600.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00949	PAID	f	\N
+950	438	PS-LOT-438-001	Công ty TNHH Phân phối PeakSneaker VN	11	9	1081600.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00950	PAID	f	\N
+951	439	PS-LOT-439-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1081600.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00951	PAID	f	\N
+952	446	PS-LOT-446-001	Công ty TNHH Phân phối PeakSneaker VN	19	8	845000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00952	PAID	f	\N
+953	448	PS-LOT-448-001	Công ty TNHH Phân phối PeakSneaker VN	7	7	845000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00953	PAID	f	\N
+955	449	PS-LOT-449-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	845000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00955	PAID	f	\N
+956	458	PS-LOT-458-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1199900.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00956	PAID	f	\N
+957	459	PS-LOT-459-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1199900.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00957	PAID	f	\N
+958	461	PS-LOT-461-001	Công ty TNHH Phân phối PeakSneaker VN	18	11	1199900.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00958	PAID	f	\N
+959	462	PS-LOT-462-001	Công ty TNHH Phân phối PeakSneaker VN	19	18	1199900.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00959	PAID	f	\N
+960	463	PS-LOT-463-001	Công ty TNHH Phân phối PeakSneaker VN	20	10	1199900.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00960	PAID	f	\N
+961	466	PS-LOT-466-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1943500.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00961	PAID	f	\N
+954	467	PS-LOT-467-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1943500.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00954	PAID	f	\N
+152	471	PS-LOT-471-001	Công ty TNHH Phân phối PeakSneaker VN	12	9	1943500.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00152	PAID	f	\N
+30	487	PS-LOT-487-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1064700.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00030	PAID	f	\N
+31	488	PS-LOT-488-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1064700.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00031	PAID	f	\N
+346	489	PS-LOT-489-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1064700.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00346	PAID	f	\N
+347	491	PS-LOT-491-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1064700.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00347	PAID	f	\N
+349	492	PS-LOT-492-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1064700.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00349	PAID	f	\N
+380	537	PS-LOT-537-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1521000.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00380	PAID	f	\N
+381	538	PS-LOT-538-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1521000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00381	PAID	f	\N
+962	541	PS-LOT-541-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1521000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00962	PAID	f	\N
+963	542	PS-LOT-542-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1521000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00963	PAID	f	\N
+964	543	PS-LOT-543-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1521000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00964	PAID	f	\N
+395	557	PS-LOT-557-001	Công ty TNHH Phân phối PeakSneaker VN	18	11	1352000.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00395	PAID	f	\N
+396	558	PS-LOT-558-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1352000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00396	PAID	f	\N
+965	559	PS-LOT-559-001	Công ty TNHH Phân phối PeakSneaker VN	20	10	1352000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00965	PAID	f	\N
+966	561	PS-LOT-561-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1352000.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00966	PAID	f	\N
+967	562	PS-LOT-562-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1352000.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00967	PAID	f	\N
+417	581	PS-LOT-581-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1571700.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00417	PAID	f	\N
+406	582	PS-LOT-582-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1571700.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00406	PAID	f	\N
+968	583	PS-LOT-583-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1571700.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00968	PAID	f	\N
+969	584	PS-LOT-584-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1571700.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00969	PAID	f	\N
+970	585	PS-LOT-585-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1571700.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00970	PAID	f	\N
+971	586	PS-LOT-586-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1571700.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00971	PAID	f	\N
+973	596	PS-LOT-596-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	2450500.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00973	PAID	f	\N
+974	597	PS-LOT-597-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	2450500.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00974	PAID	f	\N
+975	599	PS-LOT-599-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	2450500.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00975	PAID	f	\N
+972	601	PS-LOT-601-001	Công ty TNHH Phân phối PeakSneaker VN	14	13	2450500.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00972	PAID	f	\N
+976	602	PS-LOT-602-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00976	PAID	f	\N
+978	617	PS-LOT-617-001	Công ty TNHH Phân phối PeakSneaker VN	14	8	1791400.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00978	PAID	f	\N
+977	621	PS-LOT-621-001	Công ty TNHH Phân phối PeakSneaker VN	18	6	1791400.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00977	PAID	f	\N
+981	622	PS-LOT-622-001	Công ty TNHH Phân phối PeakSneaker VN	19	13	1791400.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00981	PAID	f	\N
+984	641	PS-LOT-641-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1706900.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00984	PAID	f	\N
+985	642	PS-LOT-642-001	Công ty TNHH Phân phối PeakSneaker VN	7	6	1706900.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00985	PAID	f	\N
+986	644	PS-LOT-644-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1706900.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00986	PAID	f	\N
+982	645	PS-LOT-645-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1706900.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00982	PAID	f	\N
+983	646	PS-LOT-646-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1706900.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00983	PAID	f	\N
+987	647	PS-LOT-647-001	Công ty TNHH Phân phối PeakSneaker VN	12	11	1706900.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00987	PAID	f	\N
+489	689	PS-LOT-689-001	Công ty TNHH Phân phối PeakSneaker VN	6	1	5070000.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00489	PAID	f	\N
+490	692	PS-LOT-692-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	5070000.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00490	PAID	f	\N
+481	693	PS-LOT-693-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	5070000.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00481	PAID	f	\N
+482	694	PS-LOT-694-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	5070000.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00482	PAID	f	\N
+988	695	PS-LOT-695-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	5070000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00988	PAID	f	\N
+989	712	PS-LOT-712-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1690000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00989	PAID	f	\N
+990	714	PS-LOT-714-001	Công ty TNHH Phân phối PeakSneaker VN	15	9	1690000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00990	PAID	f	\N
+991	716	PS-LOT-716-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1690000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00991	PAID	f	\N
+992	718	PS-LOT-718-001	Công ty TNHH Phân phối PeakSneaker VN	19	7	1690000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00992	PAID	f	\N
+998	782	PS-LOT-782-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1859000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00998	PAID	f	\N
+999	784	PS-LOT-784-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1859000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00999	PAID	f	\N
+1000	786	PS-LOT-786-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1859000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01000	PAID	f	\N
+1001	787	PS-LOT-787-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1859000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01001	PAID	f	\N
+1002	792	PS-LOT-792-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	1859000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01002	PAID	f	\N
+1006	835	PS-LOT-835-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1571700.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01006	PAID	f	\N
+1003	836	PS-LOT-836-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1571700.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01003	PAID	f	\N
+1004	837	PS-LOT-837-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1571700.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01004	PAID	f	\N
+1007	838	PS-LOT-838-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1571700.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01007	PAID	f	\N
+1005	839	PS-LOT-839-001	Công ty TNHH Phân phối PeakSneaker VN	12	8	1571700.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01005	PAID	f	\N
+1008	857	PS-LOT-857-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1859000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01008	PAID	f	\N
+1010	858	PS-LOT-858-001	Công ty TNHH Phân phối PeakSneaker VN	15	9	1859000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01010	PAID	f	\N
+1012	861	PS-LOT-861-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1859000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01012	PAID	f	\N
+1009	862	PS-LOT-862-001	Công ty TNHH Phân phối PeakSneaker VN	19	7	1859000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01009	PAID	f	\N
+1015	878	PS-LOT-878-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1504100.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01015	PAID	f	\N
+1013	879	PS-LOT-879-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1504100.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01013	PAID	f	\N
+1016	881	PS-LOT-881-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1504100.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01016	PAID	f	\N
+1014	882	PS-LOT-882-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1504100.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01014	PAID	f	\N
+1017	883	PS-LOT-883-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1504100.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01017	PAID	f	\N
+1018	893	PS-LOT-893-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01018	PAID	f	\N
+1019	896	PS-LOT-896-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01019	PAID	f	\N
+1020	899	PS-LOT-899-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1859000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01020	PAID	f	\N
+1022	902	PS-LOT-902-001	Công ty TNHH Phân phối PeakSneaker VN	11	8	1859000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01022	PAID	f	\N
+1021	903	PS-LOT-903-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1859000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01021	PAID	f	\N
+1023	942	PS-LOT-942-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1859000.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01023	PAID	f	\N
+1026	943	PS-LOT-943-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1859000.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01026	PAID	f	\N
+1027	944	PS-LOT-944-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01027	PAID	f	\N
+1024	945	PS-LOT-945-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1859000.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01024	PAID	f	\N
+1028	946	PS-LOT-946-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1859000.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01028	PAID	f	\N
+1025	947	PS-LOT-947-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1859000.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01025	PAID	f	\N
+1032	962	PS-LOT-962-001	Công ty TNHH Phân phối PeakSneaker VN	7	2	1402700.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01032	PAID	f	\N
+1029	963	PS-LOT-963-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1402700.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01029	PAID	f	\N
+1030	964	PS-LOT-964-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1402700.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01030	PAID	f	\N
+1033	965	PS-LOT-965-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1402700.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01033	PAID	f	\N
+1031	966	PS-LOT-966-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1402700.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01031	PAID	f	\N
+1034	967	PS-LOT-967-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1402700.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01034	PAID	f	\N
+1035	984	PS-LOT-984-001	Công ty TNHH Phân phối PeakSneaker VN	6	6	1267500.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01035	PAID	f	\N
+1038	985	PS-LOT-985-001	Công ty TNHH Phân phối PeakSneaker VN	14	13	1267500.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01038	PAID	f	\N
+1039	986	PS-LOT-986-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1267500.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01039	PAID	f	\N
+1036	987	PS-LOT-987-001	Công ty TNHH Phân phối PeakSneaker VN	16	12	1267500.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01036	PAID	f	\N
+1040	988	PS-LOT-988-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1267500.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01040	PAID	f	\N
+1037	989	PS-LOT-989-001	Công ty TNHH Phân phối PeakSneaker VN	18	11	1267500.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01037	PAID	f	\N
+1041	1008	PS-LOT-1008-001	Công ty TNHH Phân phối PeakSneaker VN	4	4	473200.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01041	PAID	f	\N
+1042	1009	PS-LOT-1009-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	473200.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01042	PAID	f	\N
+1043	1011	PS-LOT-1011-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	473200.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01043	PAID	f	\N
+1045	1012	PS-LOT-1012-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	473200.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01045	PAID	f	\N
+1044	1013	PS-LOT-1013-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	473200.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01044	PAID	f	\N
+1047	1029	PS-LOT-1029-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1436500.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01047	PAID	f	\N
+1049	1031	PS-LOT-1031-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1436500.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01049	PAID	f	\N
+1050	1032	PS-LOT-1032-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1436500.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01050	PAID	f	\N
+1048	1033	PS-LOT-1033-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1436500.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01048	PAID	f	\N
+1051	1048	PS-LOT-1048-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2382900.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01051	PAID	f	\N
+1052	1049	PS-LOT-1049-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2382900.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01052	PAID	f	\N
+1053	1051	PS-LOT-1051-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2382900.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01053	PAID	f	\N
+1054	1052	PS-LOT-1052-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2382900.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01054	PAID	f	\N
+1055	1053	PS-LOT-1053-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2382900.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01055	PAID	f	\N
+1056	1069	PS-LOT-1069-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	2535000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01056	PAID	f	\N
+1057	1071	PS-LOT-1071-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2535000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01057	PAID	f	\N
+1059	1072	PS-LOT-1072-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01059	PAID	f	\N
+1060	1073	PS-LOT-1073-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2535000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01060	PAID	f	\N
+1058	1074	PS-LOT-1074-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2535000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01058	PAID	f	\N
+1061	1091	PS-LOT-1091-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	12675000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01061	PAID	f	\N
+1064	1092	PS-LOT-1092-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	12675000.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01064	PAID	f	\N
+1062	1093	PS-LOT-1093-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	12675000.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01062	PAID	f	\N
+1063	1094	PS-LOT-1094-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	12675000.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01063	PAID	f	\N
+26	2352	PS-LOT-2352-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1149200.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00026	PAID	f	\N
+27	2353	PS-LOT-2353-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1149200.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00027	PAID	f	\N
+28	2354	PS-LOT-2354-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1149200.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00028	PAID	f	\N
+29	2355	PS-LOT-2355-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1149200.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00029	PAID	f	\N
+34	2356	PS-LOT-2356-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1149200.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00034	PAID	f	\N
+36	2357	PS-LOT-2357-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2822300.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00036	PAID	f	\N
+45	2358	PS-LOT-2358-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2822300.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00045	PAID	f	\N
+46	2359	PS-LOT-2359-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2822300.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00046	PAID	f	\N
+47	2361	PS-LOT-2361-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2822300.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00047	PAID	f	\N
+48	2362	PS-LOT-2362-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2822300.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00048	PAID	f	\N
+49	2363	PS-LOT-2363-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00049	PAID	f	\N
+50	2364	PS-LOT-2364-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2450500.00	2026-02-25	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00050	PAID	f	\N
+51	2365	PS-LOT-2365-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2450500.00	2026-02-23	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00051	PAID	f	\N
+52	2369	PS-LOT-2369-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00052	PAID	f	\N
+53	2371	PS-LOT-2371-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00053	PAID	f	\N
+54	2372	PS-LOT-2372-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00054	PAID	f	\N
+55	2373	PS-LOT-2373-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2197000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00055	PAID	f	\N
+56	2374	PS-LOT-2374-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2197000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00056	PAID	f	\N
+58	2437	PS-LOT-2437-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1690000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00058	PAID	f	\N
+60	2439	PS-LOT-2439-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00060	PAID	f	\N
+61	2441	PS-LOT-2441-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1859000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00061	PAID	f	\N
+62	2442	PS-LOT-2442-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1859000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00062	PAID	f	\N
+63	2443	PS-LOT-2443-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1859000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00063	PAID	f	\N
+64	2444	PS-LOT-2444-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00064	PAID	f	\N
+65	2445	PS-LOT-2445-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1859000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00065	PAID	f	\N
+66	2446	PS-LOT-2446-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1859000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00066	PAID	f	\N
+68	2448	PS-LOT-2448-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00068	PAID	f	\N
+69	2449	PS-LOT-2449-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1690000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00069	PAID	f	\N
+70	2451	PS-LOT-2451-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00070	PAID	f	\N
+71	2452	PS-LOT-2452-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1690000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00071	PAID	f	\N
+72	2453	PS-LOT-2453-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2028000.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00072	PAID	f	\N
+73	2454	PS-LOT-2454-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2028000.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00073	PAID	f	\N
+74	2455	PS-LOT-2455-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2028000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00074	PAID	f	\N
+75	2456	PS-LOT-2456-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00075	PAID	f	\N
+76	2457	PS-LOT-2457-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2028000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00076	PAID	f	\N
+77	2458	PS-LOT-2458-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2028000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00077	PAID	f	\N
+78	2459	PS-LOT-2459-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	1690000.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00078	PAID	f	\N
+79	2461	PS-LOT-2461-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00079	PAID	f	\N
+80	2462	PS-LOT-2462-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00080	PAID	f	\N
+81	2463	PS-LOT-2463-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1690000.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00081	PAID	f	\N
+82	2464	PS-LOT-2464-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00082	PAID	f	\N
+83	2465	PS-LOT-2465-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1740700.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00083	PAID	f	\N
+84	2466	PS-LOT-2466-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1740700.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00084	PAID	f	\N
+85	2467	PS-LOT-2467-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1740700.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00085	PAID	f	\N
+86	2468	PS-LOT-2468-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1740700.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00086	PAID	f	\N
+87	2469	PS-LOT-2469-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1740700.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00087	PAID	f	\N
+88	2471	PS-LOT-2471-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3126500.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00088	PAID	f	\N
+89	2472	PS-LOT-2472-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	3126500.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00089	PAID	f	\N
+90	2473	PS-LOT-2473-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3126500.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00090	PAID	f	\N
+91	2474	PS-LOT-2474-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	3126500.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00091	PAID	f	\N
+92	2475	PS-LOT-2475-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3126500.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00092	PAID	f	\N
+93	2476	PS-LOT-2476-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3126500.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00093	PAID	f	\N
+94	2477	PS-LOT-2477-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4630600.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00094	PAID	f	\N
+95	2478	PS-LOT-2478-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	4630600.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00095	PAID	f	\N
+96	2479	PS-LOT-2479-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	4630600.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00096	PAID	f	\N
+97	2481	PS-LOT-2481-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4630600.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00097	PAID	f	\N
+98	2482	PS-LOT-2482-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	4630600.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00098	PAID	f	\N
+99	2483	PS-LOT-2483-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1960400.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00099	PAID	f	\N
+100	2484	PS-LOT-2484-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1960400.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00100	PAID	f	\N
+101	2485	PS-LOT-2485-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1960400.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00101	PAID	f	\N
+103	2487	PS-LOT-2487-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1960400.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00103	PAID	f	\N
+104	2488	PS-LOT-2488-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1960400.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00104	PAID	f	\N
+105	2489	PS-LOT-2489-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	5644600.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00105	PAID	f	\N
+106	2491	PS-LOT-2491-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	5644600.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00106	PAID	f	\N
+107	2492	PS-LOT-2492-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	5644600.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00107	PAID	f	\N
+108	2493	PS-LOT-2493-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	5644600.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00108	PAID	f	\N
+109	2494	PS-LOT-2494-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	5644600.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00109	PAID	f	\N
+111	2496	PS-LOT-2496-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2366000.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00111	PAID	f	\N
+112	2497	PS-LOT-2497-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2366000.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00112	PAID	f	\N
+113	2498	PS-LOT-2498-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2366000.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00113	PAID	f	\N
+114	2499	PS-LOT-2499-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2366000.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00114	PAID	f	\N
+115	2501	PS-LOT-2501-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2873000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00115	PAID	f	\N
+116	2502	PS-LOT-2502-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2873000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00116	PAID	f	\N
+117	2503	PS-LOT-2503-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2873000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00117	PAID	f	\N
+118	2504	PS-LOT-2504-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2873000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00118	PAID	f	\N
+119	2505	PS-LOT-2505-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2873000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00119	PAID	f	\N
+120	2506	PS-LOT-2506-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2873000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00120	PAID	f	\N
+121	2507	PS-LOT-2507-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	3211000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00121	PAID	f	\N
+122	2508	PS-LOT-2508-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3211000.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00122	PAID	f	\N
+123	2509	PS-LOT-2509-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	3211000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00123	PAID	f	\N
+124	2511	PS-LOT-2511-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	3211000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00124	PAID	f	\N
+125	2512	PS-LOT-2512-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3211000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00125	PAID	f	\N
+126	2513	PS-LOT-2513-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00126	PAID	f	\N
+127	2514	PS-LOT-2514-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2535000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00127	PAID	f	\N
+128	2515	PS-LOT-2515-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00128	PAID	f	\N
+129	2516	PS-LOT-2516-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2535000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00129	PAID	f	\N
+130	2517	PS-LOT-2517-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00130	PAID	f	\N
+131	2518	PS-LOT-2518-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2535000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00131	PAID	f	\N
+132	2519	PS-LOT-2519-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	3211000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00132	PAID	f	\N
+133	2521	PS-LOT-2521-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	3211000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00133	PAID	f	\N
+134	2522	PS-LOT-2522-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	3211000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00134	PAID	f	\N
+135	2523	PS-LOT-2523-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	3211000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00135	PAID	f	\N
+136	2524	PS-LOT-2524-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3211000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00136	PAID	f	\N
+137	2525	PS-LOT-2525-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3549000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00137	PAID	f	\N
+138	2526	PS-LOT-2526-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	3549000.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00138	PAID	f	\N
+139	2527	PS-LOT-2527-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	3549000.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00139	PAID	f	\N
+140	2528	PS-LOT-2528-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3549000.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00140	PAID	f	\N
+141	2529	PS-LOT-2529-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3549000.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00141	PAID	f	\N
+142	2533	PS-LOT-2533-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2704000.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00142	PAID	f	\N
+144	2535	PS-LOT-2535-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2704000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00144	PAID	f	\N
+145	2536	PS-LOT-2536-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00145	PAID	f	\N
+146	2537	PS-LOT-2537-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00146	PAID	f	\N
+147	2538	PS-LOT-2538-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2535000.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00147	PAID	f	\N
+148	2539	PS-LOT-2539-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00148	PAID	f	\N
+150	2542	PS-LOT-2542-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	2535000.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00150	PAID	f	\N
+154	2592	PS-LOT-2592-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	659100.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00154	PAID	f	\N
+155	2593	PS-LOT-2593-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	659100.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00155	PAID	f	\N
+156	2594	PS-LOT-2594-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	659100.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00156	PAID	f	\N
+157	2595	PS-LOT-2595-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	659100.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00157	PAID	f	\N
+158	2596	PS-LOT-2596-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	659100.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00158	PAID	f	\N
+159	2597	PS-LOT-2597-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00159	PAID	f	\N
+160	2598	PS-LOT-2598-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2028000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00160	PAID	f	\N
+161	2599	PS-LOT-2599-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00161	PAID	f	\N
+162	2601	PS-LOT-2601-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2028000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00162	PAID	f	\N
+163	2602	PS-LOT-2602-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2028000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00163	PAID	f	\N
+164	2603	PS-LOT-2603-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	895700.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00164	PAID	f	\N
+165	2604	PS-LOT-2604-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	895700.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00165	PAID	f	\N
+166	2605	PS-LOT-2605-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	895700.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00166	PAID	f	\N
+167	2606	PS-LOT-2606-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	895700.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00167	PAID	f	\N
+168	2607	PS-LOT-2607-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	895700.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00168	PAID	f	\N
+169	2608	PS-LOT-2608-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	895700.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00169	PAID	f	\N
+170	2609	PS-LOT-2609-001	Công ty TNHH Phân phối PeakSneaker VN	6	1	1521000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00170	PAID	f	\N
+171	2611	PS-LOT-2611-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1521000.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00171	PAID	f	\N
+172	2612	PS-LOT-2612-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1521000.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00172	PAID	f	\N
+173	2613	PS-LOT-2613-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1521000.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00173	PAID	f	\N
+174	2614	PS-LOT-2614-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1521000.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00174	PAID	f	\N
+175	2615	PS-LOT-2615-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2788500.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00175	PAID	f	\N
+176	2616	PS-LOT-2616-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2788500.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00176	PAID	f	\N
+177	2617	PS-LOT-2617-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2788500.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00177	PAID	f	\N
+178	2618	PS-LOT-2618-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2788500.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00178	PAID	f	\N
+179	2619	PS-LOT-2619-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2788500.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00179	PAID	f	\N
+180	2621	PS-LOT-2621-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3718000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00180	PAID	f	\N
+181	2622	PS-LOT-2622-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	3718000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00181	PAID	f	\N
+182	2623	PS-LOT-2623-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	3718000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00182	PAID	f	\N
+183	2624	PS-LOT-2624-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3718000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00183	PAID	f	\N
+184	2625	PS-LOT-2625-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3718000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00184	PAID	f	\N
+185	2626	PS-LOT-2626-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	3718000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00185	PAID	f	\N
+186	2627	PS-LOT-2627-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2839200.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00186	PAID	f	\N
+187	2628	PS-LOT-2628-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2839200.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00187	PAID	f	\N
+188	2629	PS-LOT-2629-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2839200.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00188	PAID	f	\N
+189	2631	PS-LOT-2631-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2839200.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00189	PAID	f	\N
+190	2632	PS-LOT-2632-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2839200.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00190	PAID	f	\N
+191	2633	PS-LOT-2633-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	3802500.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00191	PAID	f	\N
+192	2634	PS-LOT-2634-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	3802500.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00192	PAID	f	\N
+193	2635	PS-LOT-2635-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	3802500.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00193	PAID	f	\N
+194	2636	PS-LOT-2636-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3802500.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00194	PAID	f	\N
+195	2637	PS-LOT-2637-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	3802500.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00195	PAID	f	\N
+196	2638	PS-LOT-2638-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	3802500.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00196	PAID	f	\N
+198	2641	PS-LOT-2641-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1216800.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00198	PAID	f	\N
+199	2642	PS-LOT-2642-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1216800.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00199	PAID	f	\N
+200	2643	PS-LOT-2643-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1216800.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00200	PAID	f	\N
+201	2644	PS-LOT-2644-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1216800.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00201	PAID	f	\N
+202	2645	PS-LOT-2645-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2704000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00202	PAID	f	\N
+203	2646	PS-LOT-2646-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2704000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00203	PAID	f	\N
+204	2647	PS-LOT-2647-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2704000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00204	PAID	f	\N
+205	2648	PS-LOT-2648-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2704000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00205	PAID	f	\N
+206	2649	PS-LOT-2649-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2704000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00206	PAID	f	\N
+207	2651	PS-LOT-2651-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1436500.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00207	PAID	f	\N
+208	2652	PS-LOT-2652-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1436500.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00208	PAID	f	\N
+209	2653	PS-LOT-2653-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1436500.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00209	PAID	f	\N
+210	2654	PS-LOT-2654-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1436500.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00210	PAID	f	\N
+211	2655	PS-LOT-2655-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1436500.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00211	PAID	f	\N
+212	2656	PS-LOT-2656-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1436500.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00212	PAID	f	\N
+213	2657	PS-LOT-2657-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1014000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00213	PAID	f	\N
+214	2658	PS-LOT-2658-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1014000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00214	PAID	f	\N
+215	2659	PS-LOT-2659-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1014000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00215	PAID	f	\N
+216	2661	PS-LOT-2661-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1014000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00216	PAID	f	\N
+217	2662	PS-LOT-2662-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1014000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00217	PAID	f	\N
+218	2663	PS-LOT-2663-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	625300.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00218	PAID	f	\N
+219	2664	PS-LOT-2664-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	625300.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00219	PAID	f	\N
+220	2665	PS-LOT-2665-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	625300.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00220	PAID	f	\N
+221	2666	PS-LOT-2666-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	625300.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00221	PAID	f	\N
+222	2667	PS-LOT-2667-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	625300.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00222	PAID	f	\N
+223	2668	PS-LOT-2668-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	625300.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00223	PAID	f	\N
+224	2669	PS-LOT-2669-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1318200.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00224	PAID	f	\N
+225	2671	PS-LOT-2671-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1318200.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00225	PAID	f	\N
+226	2672	PS-LOT-2672-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1318200.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00226	PAID	f	\N
+227	2673	PS-LOT-2673-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1318200.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00227	PAID	f	\N
+228	2674	PS-LOT-2674-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1318200.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00228	PAID	f	\N
+229	2675	PS-LOT-2675-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3380000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00229	PAID	f	\N
+230	2676	PS-LOT-2676-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	3380000.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00230	PAID	f	\N
+231	2677	PS-LOT-2677-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	3380000.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00231	PAID	f	\N
+233	2679	PS-LOT-2679-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3380000.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00233	PAID	f	\N
+234	2681	PS-LOT-2681-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00234	PAID	f	\N
+235	2682	PS-LOT-2682-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2535000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00235	PAID	f	\N
+236	2683	PS-LOT-2683-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00236	PAID	f	\N
+237	2684	PS-LOT-2684-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2535000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00237	PAID	f	\N
+239	2686	PS-LOT-2686-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2535000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00239	PAID	f	\N
+240	2687	PS-LOT-2687-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	3549000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00240	PAID	f	\N
+241	2688	PS-LOT-2688-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3549000.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00241	PAID	f	\N
+242	2689	PS-LOT-2689-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	3549000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00242	PAID	f	\N
+243	2691	PS-LOT-2691-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	3549000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00243	PAID	f	\N
+244	2692	PS-LOT-2692-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3549000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00244	PAID	f	\N
+245	2693	PS-LOT-2693-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2112500.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00245	PAID	f	\N
+246	2694	PS-LOT-2694-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2112500.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00246	PAID	f	\N
+247	2695	PS-LOT-2695-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00247	PAID	f	\N
+248	2696	PS-LOT-2696-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2112500.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00248	PAID	f	\N
+249	2697	PS-LOT-2697-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2112500.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00249	PAID	f	\N
+250	2698	PS-LOT-2698-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2112500.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00250	PAID	f	\N
+251	2699	PS-LOT-2699-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00251	PAID	f	\N
+252	2701	PS-LOT-2701-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00252	PAID	f	\N
+253	2702	PS-LOT-2702-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2535000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00253	PAID	f	\N
+254	2703	PS-LOT-2703-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2535000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00254	PAID	f	\N
+255	2704	PS-LOT-2704-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2535000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00255	PAID	f	\N
+256	2753	PS-LOT-2753-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3464500.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00256	PAID	f	\N
+257	2754	PS-LOT-2754-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	3464500.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00257	PAID	f	\N
+258	2755	PS-LOT-2755-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3464500.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00258	PAID	f	\N
+259	2756	PS-LOT-2756-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3464500.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00259	PAID	f	\N
+260	2757	PS-LOT-2757-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3464500.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00260	PAID	f	\N
+261	2758	PS-LOT-2758-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	3464500.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00261	PAID	f	\N
+262	2759	PS-LOT-2759-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00262	PAID	f	\N
+263	2761	PS-LOT-2761-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1859000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00263	PAID	f	\N
+264	2762	PS-LOT-2762-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	1859000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00264	PAID	f	\N
+265	2763	PS-LOT-2763-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1859000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00265	PAID	f	\N
+266	2764	PS-LOT-2764-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1859000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00266	PAID	f	\N
+267	2765	PS-LOT-2765-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00267	PAID	f	\N
+268	2766	PS-LOT-2766-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1859000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00268	PAID	f	\N
+269	2767	PS-LOT-2767-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1859000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00269	PAID	f	\N
+270	2768	PS-LOT-2768-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00270	PAID	f	\N
+271	2769	PS-LOT-2769-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00271	PAID	f	\N
+272	2771	PS-LOT-2771-001	Công ty TNHH Phân phối PeakSneaker VN	8	4	2704000.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00272	PAID	f	\N
+273	2772	PS-LOT-2772-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00273	PAID	f	\N
+274	2773	PS-LOT-2773-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2704000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00274	PAID	f	\N
+275	2774	PS-LOT-2774-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2704000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00275	PAID	f	\N
+276	2775	PS-LOT-2775-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2704000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00276	PAID	f	\N
+277	2776	PS-LOT-2776-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00277	PAID	f	\N
+278	2777	PS-LOT-2777-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	2704000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00278	PAID	f	\N
+279	2778	PS-LOT-2778-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2704000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00279	PAID	f	\N
+280	2779	PS-LOT-2779-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2704000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00280	PAID	f	\N
+281	2781	PS-LOT-2781-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2704000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00281	PAID	f	\N
+282	2782	PS-LOT-2782-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2704000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00282	PAID	f	\N
+284	2784	PS-LOT-2784-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00284	PAID	f	\N
+285	2785	PS-LOT-2785-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00285	PAID	f	\N
+286	2786	PS-LOT-2786-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2028000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00286	PAID	f	\N
+287	2787	PS-LOT-2787-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2028000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00287	PAID	f	\N
+288	2788	PS-LOT-2788-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2028000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00288	PAID	f	\N
+289	2789	PS-LOT-2789-001	Công ty TNHH Phân phối PeakSneaker VN	10	3	2028000.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00289	PAID	f	\N
+290	2791	PS-LOT-2791-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2028000.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00290	PAID	f	\N
+291	2792	PS-LOT-2792-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00291	PAID	f	\N
+292	2793	PS-LOT-2793-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2028000.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00292	PAID	f	\N
+293	2794	PS-LOT-2794-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2028000.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00293	PAID	f	\N
+294	2795	PS-LOT-2795-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00294	PAID	f	\N
+295	2796	PS-LOT-2796-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00295	PAID	f	\N
+296	2797	PS-LOT-2797-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00296	PAID	f	\N
+297	2798	PS-LOT-2798-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1690000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00297	PAID	f	\N
+298	2799	PS-LOT-2799-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1690000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00298	PAID	f	\N
+299	2801	PS-LOT-2801-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2704000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00299	PAID	f	\N
+300	2802	PS-LOT-2802-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2704000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00300	PAID	f	\N
+301	2803	PS-LOT-2803-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2704000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00301	PAID	f	\N
+302	2804	PS-LOT-2804-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2704000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00302	PAID	f	\N
+303	2805	PS-LOT-2805-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2704000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00303	PAID	f	\N
+304	2806	PS-LOT-2806-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2704000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00304	PAID	f	\N
+310	2807	PS-LOT-2807-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	1690000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00310	PAID	f	\N
+311	2808	PS-LOT-2808-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00311	PAID	f	\N
+644	3292	PS-LOT-3292-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	980200.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00644	PAID	f	\N
+312	2809	PS-LOT-2809-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1690000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00312	PAID	f	\N
+313	2811	PS-LOT-2811-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00313	PAID	f	\N
+314	2812	PS-LOT-2812-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00314	PAID	f	\N
+315	2813	PS-LOT-2813-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1588600.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00315	PAID	f	\N
+316	2814	PS-LOT-2814-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1588600.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00316	PAID	f	\N
+317	2815	PS-LOT-2815-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1588600.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00317	PAID	f	\N
+318	2816	PS-LOT-2816-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1588600.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00318	PAID	f	\N
+319	2817	PS-LOT-2817-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1588600.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00319	PAID	f	\N
+320	2818	PS-LOT-2818-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1588600.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00320	PAID	f	\N
+321	2819	PS-LOT-2819-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2028000.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00321	PAID	f	\N
+322	2821	PS-LOT-2821-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2028000.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00322	PAID	f	\N
+323	2822	PS-LOT-2822-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2028000.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00323	PAID	f	\N
+324	2823	PS-LOT-2823-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2028000.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00324	PAID	f	\N
+325	2824	PS-LOT-2824-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00325	PAID	f	\N
+326	2825	PS-LOT-2825-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2704000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00326	PAID	f	\N
+327	2826	PS-LOT-2826-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2704000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00327	PAID	f	\N
+328	2827	PS-LOT-2827-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2704000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00328	PAID	f	\N
+329	2828	PS-LOT-2828-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00329	PAID	f	\N
+330	2829	PS-LOT-2829-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2704000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00330	PAID	f	\N
+332	2832	PS-LOT-2832-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1859000.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00332	PAID	f	\N
+333	2833	PS-LOT-2833-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1859000.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00333	PAID	f	\N
+334	2834	PS-LOT-2834-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00334	PAID	f	\N
+335	2835	PS-LOT-2835-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00335	PAID	f	\N
+336	2836	PS-LOT-2836-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00336	PAID	f	\N
+337	2837	PS-LOT-2837-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00337	PAID	f	\N
+25	2839	PS-LOT-2839-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1690000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00025	PAID	f	\N
+338	2841	PS-LOT-2841-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00338	PAID	f	\N
+339	2842	PS-LOT-2842-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	1690000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00339	PAID	f	\N
+340	2843	PS-LOT-2843-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3464500.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00340	PAID	f	\N
+341	2844	PS-LOT-2844-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3464500.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00341	PAID	f	\N
+342	2845	PS-LOT-2845-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3464500.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00342	PAID	f	\N
+343	2846	PS-LOT-2846-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	3464500.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00343	PAID	f	\N
+344	2847	PS-LOT-2847-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	3464500.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00344	PAID	f	\N
+345	2848	PS-LOT-2848-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3464500.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00345	PAID	f	\N
+32	2909	PS-LOT-2909-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00032	PAID	f	\N
+33	2911	PS-LOT-2911-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	2197000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00033	PAID	f	\N
+350	2912	PS-LOT-2912-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00350	PAID	f	\N
+351	2913	PS-LOT-2913-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2197000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00351	PAID	f	\N
+352	2914	PS-LOT-2914-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2197000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00352	PAID	f	\N
+353	2915	PS-LOT-2915-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1842100.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00353	PAID	f	\N
+354	2916	PS-LOT-2916-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1842100.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00354	PAID	f	\N
+355	2917	PS-LOT-2917-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1842100.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00355	PAID	f	\N
+357	2919	PS-LOT-2919-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1842100.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00357	PAID	f	\N
+358	2921	PS-LOT-2921-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00358	PAID	f	\N
+359	2922	PS-LOT-2922-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2197000.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00359	PAID	f	\N
+360	2923	PS-LOT-2923-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00360	PAID	f	\N
+361	2924	PS-LOT-2924-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00361	PAID	f	\N
+363	2926	PS-LOT-2926-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2197000.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00363	PAID	f	\N
+364	2927	PS-LOT-2927-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	2028000.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00364	PAID	f	\N
+365	2928	PS-LOT-2928-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00365	PAID	f	\N
+366	2929	PS-LOT-2929-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2028000.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00366	PAID	f	\N
+367	2931	PS-LOT-2931-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2028000.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00367	PAID	f	\N
+368	2932	PS-LOT-2932-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2028000.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00368	PAID	f	\N
+369	2933	PS-LOT-2933-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2197000.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00369	PAID	f	\N
+370	2934	PS-LOT-2934-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2197000.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00370	PAID	f	\N
+371	2935	PS-LOT-2935-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2197000.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00371	PAID	f	\N
+372	2936	PS-LOT-2936-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2197000.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00372	PAID	f	\N
+373	2937	PS-LOT-2937-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00373	PAID	f	\N
+374	2938	PS-LOT-2938-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2197000.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00374	PAID	f	\N
+375	2939	PS-LOT-2939-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00375	PAID	f	\N
+376	2941	PS-LOT-2941-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00376	PAID	f	\N
+377	2942	PS-LOT-2942-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2535000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00377	PAID	f	\N
+378	2943	PS-LOT-2943-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2535000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00378	PAID	f	\N
+379	2944	PS-LOT-2944-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2535000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00379	PAID	f	\N
+382	2945	PS-LOT-2945-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00382	PAID	f	\N
+383	2946	PS-LOT-2946-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2535000.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00383	PAID	f	\N
+384	2947	PS-LOT-2947-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2535000.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00384	PAID	f	\N
+385	2948	PS-LOT-2948-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2535000.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00385	PAID	f	\N
+386	2949	PS-LOT-2949-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00386	PAID	f	\N
+387	2951	PS-LOT-2951-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2535000.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00387	PAID	f	\N
+389	2953	PS-LOT-2953-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2535000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00389	PAID	f	\N
+390	2954	PS-LOT-2954-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2535000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00390	PAID	f	\N
+391	2955	PS-LOT-2955-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2535000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00391	PAID	f	\N
+392	2956	PS-LOT-2956-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00392	PAID	f	\N
+393	2957	PS-LOT-2957-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1318200.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00393	PAID	f	\N
+394	2958	PS-LOT-2958-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1318200.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00394	PAID	f	\N
+398	2961	PS-LOT-2961-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1318200.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00398	PAID	f	\N
+399	2962	PS-LOT-2962-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1318200.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00399	PAID	f	\N
+400	2963	PS-LOT-2963-001	Công ty TNHH Phân phối PeakSneaker VN	8	4	811200.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00400	PAID	f	\N
+401	2964	PS-LOT-2964-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	811200.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00401	PAID	f	\N
+402	2965	PS-LOT-2965-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	811200.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00402	PAID	f	\N
+403	2966	PS-LOT-2966-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	811200.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00403	PAID	f	\N
+404	2967	PS-LOT-2967-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	811200.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00404	PAID	f	\N
+405	2968	PS-LOT-2968-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	811200.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00405	PAID	f	\N
+407	2969	PS-LOT-2969-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	980200.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00407	PAID	f	\N
+408	2971	PS-LOT-2971-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	980200.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00408	PAID	f	\N
+409	2972	PS-LOT-2972-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	980200.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00409	PAID	f	\N
+753	3414	PS-LOT-3414-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	4225000.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00753	PAID	f	\N
+410	2973	PS-LOT-2973-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	980200.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00410	PAID	f	\N
+411	2974	PS-LOT-2974-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	980200.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00411	PAID	f	\N
+413	2976	PS-LOT-2976-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2366000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00413	PAID	f	\N
+414	2977	PS-LOT-2977-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2366000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00414	PAID	f	\N
+415	2978	PS-LOT-2978-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2366000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00415	PAID	f	\N
+416	2979	PS-LOT-2979-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2366000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00416	PAID	f	\N
+418	2981	PS-LOT-2981-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2873000.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00418	PAID	f	\N
+419	2982	PS-LOT-2982-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2873000.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00419	PAID	f	\N
+420	2983	PS-LOT-2983-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2873000.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00420	PAID	f	\N
+421	2984	PS-LOT-2984-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2873000.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00421	PAID	f	\N
+422	2985	PS-LOT-2985-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2873000.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00422	PAID	f	\N
+423	2986	PS-LOT-2986-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2873000.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00423	PAID	f	\N
+424	2987	PS-LOT-2987-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2873000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00424	PAID	f	\N
+425	2988	PS-LOT-2988-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00425	PAID	f	\N
+426	2989	PS-LOT-2989-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2873000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00426	PAID	f	\N
+427	2991	PS-LOT-2991-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2873000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00427	PAID	f	\N
+428	2992	PS-LOT-2992-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00428	PAID	f	\N
+429	2993	PS-LOT-2993-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00429	PAID	f	\N
+430	2994	PS-LOT-2994-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2450500.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00430	PAID	f	\N
+431	2995	PS-LOT-2995-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2450500.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00431	PAID	f	\N
+432	2996	PS-LOT-2996-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2450500.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00432	PAID	f	\N
+433	2997	PS-LOT-2997-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2450500.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00433	PAID	f	\N
+434	2998	PS-LOT-2998-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2450500.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00434	PAID	f	\N
+435	2999	PS-LOT-2999-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2450500.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00435	PAID	f	\N
+436	3001	PS-LOT-3001-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2450500.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00436	PAID	f	\N
+437	3002	PS-LOT-3002-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	2450500.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00437	PAID	f	\N
+438	3003	PS-LOT-3003-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2450500.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00438	PAID	f	\N
+439	3004	PS-LOT-3004-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2450500.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00439	PAID	f	\N
+440	3005	PS-LOT-3005-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2873000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00440	PAID	f	\N
+441	3006	PS-LOT-3006-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2873000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00441	PAID	f	\N
+442	3007	PS-LOT-3007-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2873000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00442	PAID	f	\N
+443	3008	PS-LOT-3008-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00443	PAID	f	\N
+444	3009	PS-LOT-3009-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2873000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00444	PAID	f	\N
+445	3011	PS-LOT-3011-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2366000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00445	PAID	f	\N
+446	3012	PS-LOT-3012-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00446	PAID	f	\N
+447	3013	PS-LOT-3013-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2366000.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00447	PAID	f	\N
+448	3014	PS-LOT-3014-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2366000.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00448	PAID	f	\N
+449	3015	PS-LOT-3015-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2366000.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00449	PAID	f	\N
+450	3016	PS-LOT-3016-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00450	PAID	f	\N
+451	3017	PS-LOT-3017-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1622400.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00451	PAID	f	\N
+452	3018	PS-LOT-3018-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1622400.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00452	PAID	f	\N
+453	3019	PS-LOT-3019-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1622400.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00453	PAID	f	\N
+37	3022	PS-LOT-3022-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	1622400.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00037	PAID	f	\N
+38	3023	PS-LOT-3023-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2873000.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00038	PAID	f	\N
+39	3024	PS-LOT-3024-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00039	PAID	f	\N
+40	3025	PS-LOT-3025-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2873000.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00040	PAID	f	\N
+41	3026	PS-LOT-3026-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2873000.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00041	PAID	f	\N
+455	3027	PS-LOT-3027-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2873000.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00455	PAID	f	\N
+456	3028	PS-LOT-3028-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2873000.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00456	PAID	f	\N
+42	3089	PS-LOT-3089-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	3633500.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00042	PAID	f	\N
+457	3091	PS-LOT-3091-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	3633500.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00457	PAID	f	\N
+458	3092	PS-LOT-3092-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	3633500.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00458	PAID	f	\N
+459	3093	PS-LOT-3093-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	3633500.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00459	PAID	f	\N
+460	3094	PS-LOT-3094-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	3633500.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00460	PAID	f	\N
+461	3095	PS-LOT-3095-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1115400.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00461	PAID	f	\N
+462	3096	PS-LOT-3096-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1115400.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00462	PAID	f	\N
+463	3097	PS-LOT-3097-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1115400.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00463	PAID	f	\N
+464	3098	PS-LOT-3098-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1115400.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00464	PAID	f	\N
+465	3099	PS-LOT-3099-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1115400.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00465	PAID	f	\N
+466	3101	PS-LOT-3101-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	371800.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00466	PAID	f	\N
+467	3102	PS-LOT-3102-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	371800.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00467	PAID	f	\N
+468	3103	PS-LOT-3103-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	371800.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00468	PAID	f	\N
+469	3104	PS-LOT-3104-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	371800.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00469	PAID	f	\N
+470	3105	PS-LOT-3105-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	371800.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00470	PAID	f	\N
+471	3106	PS-LOT-3106-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	371800.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00471	PAID	f	\N
+472	3107	PS-LOT-3107-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1267500.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00472	PAID	f	\N
+473	3108	PS-LOT-3108-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00473	PAID	f	\N
+474	3109	PS-LOT-3109-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1267500.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00474	PAID	f	\N
+475	3111	PS-LOT-3111-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1267500.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00475	PAID	f	\N
+476	3112	PS-LOT-3112-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00476	PAID	f	\N
+477	3113	PS-LOT-3113-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1352000.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00477	PAID	f	\N
+478	3114	PS-LOT-3114-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1352000.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00478	PAID	f	\N
+479	3115	PS-LOT-3115-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1352000.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00479	PAID	f	\N
+480	3116	PS-LOT-3116-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1352000.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00480	PAID	f	\N
+483	3117	PS-LOT-3117-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1352000.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00483	PAID	f	\N
+484	3118	PS-LOT-3118-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1352000.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00484	PAID	f	\N
+486	3121	PS-LOT-3121-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1453400.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00486	PAID	f	\N
+487	3122	PS-LOT-3122-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1453400.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00487	PAID	f	\N
+488	3123	PS-LOT-3123-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1453400.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00488	PAID	f	\N
+491	3124	PS-LOT-3124-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1453400.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00491	PAID	f	\N
+492	3125	PS-LOT-3125-001	Công ty TNHH Phân phối PeakSneaker VN	10	3	1757600.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00492	PAID	f	\N
+493	3126	PS-LOT-3126-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1757600.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00493	PAID	f	\N
+494	3127	PS-LOT-3127-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1757600.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00494	PAID	f	\N
+495	3128	PS-LOT-3128-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1757600.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00495	PAID	f	\N
+496	3129	PS-LOT-3129-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1757600.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00496	PAID	f	\N
+498	3131	PS-LOT-3131-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1605500.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00498	PAID	f	\N
+499	3132	PS-LOT-3132-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1605500.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00499	PAID	f	\N
+1105	3525	PS-LOT-IB0828-010-S-001	Công ty TNHH Phụ kiện PeakSneaker VN	18	11	261000.00	2026-08-13	\N	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01105	PAID	f	\N
+500	3133	PS-LOT-3133-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1605500.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00500	PAID	f	\N
+501	3134	PS-LOT-3134-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	1605500.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00501	PAID	f	\N
+502	3135	PS-LOT-3135-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1605500.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00502	PAID	f	\N
+503	3136	PS-LOT-3136-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1605500.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00503	PAID	f	\N
+504	3137	PS-LOT-3137-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4208100.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00504	PAID	f	\N
+505	3138	PS-LOT-3138-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	4208100.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00505	PAID	f	\N
+506	3139	PS-LOT-3139-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	4208100.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00506	PAID	f	\N
+507	3141	PS-LOT-3141-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4208100.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00507	PAID	f	\N
+508	3142	PS-LOT-3142-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	4208100.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00508	PAID	f	\N
+509	3143	PS-LOT-3143-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	2197000.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00509	PAID	f	\N
+510	3144	PS-LOT-3144-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2197000.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00510	PAID	f	\N
+511	3145	PS-LOT-3145-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2197000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00511	PAID	f	\N
+512	3146	PS-LOT-3146-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2197000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00512	PAID	f	\N
+513	3147	PS-LOT-3147-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2197000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00513	PAID	f	\N
+514	3148	PS-LOT-3148-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2197000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00514	PAID	f	\N
+515	3149	PS-LOT-3149-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1537900.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00515	PAID	f	\N
+516	3151	PS-LOT-3151-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1537900.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00516	PAID	f	\N
+517	3152	PS-LOT-3152-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1537900.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00517	PAID	f	\N
+518	3153	PS-LOT-3153-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1537900.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00518	PAID	f	\N
+519	3154	PS-LOT-3154-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1537900.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00519	PAID	f	\N
+520	3155	PS-LOT-3155-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00520	PAID	f	\N
+521	3156	PS-LOT-3156-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00521	PAID	f	\N
+522	3157	PS-LOT-3157-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1690000.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00522	PAID	f	\N
+524	3159	PS-LOT-3159-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1690000.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00524	PAID	f	\N
+525	3161	PS-LOT-3161-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1639300.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00525	PAID	f	\N
+526	3162	PS-LOT-3162-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1639300.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00526	PAID	f	\N
+527	3163	PS-LOT-3163-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1639300.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00527	PAID	f	\N
+528	3164	PS-LOT-3164-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1639300.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00528	PAID	f	\N
+530	3166	PS-LOT-3166-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1639300.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00530	PAID	f	\N
+531	3167	PS-LOT-3167-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	1673100.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00531	PAID	f	\N
+532	3168	PS-LOT-3168-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1673100.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00532	PAID	f	\N
+533	3169	PS-LOT-3169-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1673100.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00533	PAID	f	\N
+534	3171	PS-LOT-3171-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1673100.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00534	PAID	f	\N
+535	3172	PS-LOT-3172-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1673100.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00535	PAID	f	\N
+536	3173	PS-LOT-3173-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00536	PAID	f	\N
+537	3174	PS-LOT-3174-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2028000.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00537	PAID	f	\N
+538	3175	PS-LOT-3175-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00538	PAID	f	\N
+539	3176	PS-LOT-3176-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2028000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00539	PAID	f	\N
+540	3177	PS-LOT-3177-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2028000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00540	PAID	f	\N
+541	3178	PS-LOT-3178-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	2028000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00541	PAID	f	\N
+542	3179	PS-LOT-3179-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	1301300.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00542	PAID	f	\N
+1168	3120	PS-LOT-3120-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1296880.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01168	PAID	f	\N
+1169	3150	PS-LOT-3150-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1372280.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01169	PAID	f	\N
+1170	3160	PS-LOT-3160-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01170	PAID	f	\N
+1171	3220	PS-LOT-3220-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01171	PAID	f	\N
+1172	3240	PS-LOT-3240-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01172	PAID	f	\N
+1173	3250	PS-LOT-3250-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01173	PAID	f	\N
+1174	3270	PS-LOT-3270-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01174	PAID	f	\N
+1175	3280	PS-LOT-3280-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01175	PAID	f	\N
+1176	3300	PS-LOT-3300-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1055600.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01176	PAID	f	\N
+1177	3310	PS-LOT-3310-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1281800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01177	PAID	f	\N
+1178	3330	PS-LOT-3330-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	5157360.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01178	PAID	f	\N
+1179	3340	PS-LOT-3340-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1010360.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01179	PAID	f	\N
+1180	3360	PS-LOT-3360-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1131000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01180	PAID	f	\N
+1181	3370	PS-LOT-3370-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01181	PAID	f	\N
+1182	3390	PS-LOT-3390-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	377000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01182	PAID	f	\N
+1183	3450	PS-LOT-3450-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	934960.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01183	PAID	f	\N
+1184	3460	PS-LOT-3460-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1311960.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01184	PAID	f	\N
+1185	3480	PS-LOT-3480-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	829400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01185	PAID	f	\N
+1186	3490	PS-LOT-3490-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1688960.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01186	PAID	f	\N
+544	3182	PS-LOT-3182-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1301300.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00544	PAID	f	\N
+545	3183	PS-LOT-3183-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1301300.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00545	PAID	f	\N
+546	3184	PS-LOT-3184-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1301300.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00546	PAID	f	\N
+547	3185	PS-LOT-3185-001	Công ty TNHH Phân phối PeakSneaker VN	6	1	1605500.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00547	PAID	f	\N
+548	3186	PS-LOT-3186-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1605500.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00548	PAID	f	\N
+549	3187	PS-LOT-3187-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1605500.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00549	PAID	f	\N
+550	3188	PS-LOT-3188-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1605500.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00550	PAID	f	\N
+551	3189	PS-LOT-3189-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1605500.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00551	PAID	f	\N
+1124	7	PS-LOT-7-001	Công ty TNHH Phân phối PeakSneaker VN	17	16	2436000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01124	PAID	f	\N
+645	3293	PS-LOT-3293-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	1030900.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00645	PAID	f	\N
+1145	790	PS-LOT-790-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01145	PAID	f	\N
+574	3215	PS-LOT-3215-001	Công ty TNHH Phân phối PeakSneaker VN	21	21	1352000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00574	PAID	f	\N
+773	3436	PS-LOT-3436-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	7452900.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00773	PAID	f	\N
+774	3437	PS-LOT-3437-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1808300.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00774	PAID	f	\N
+775	3438	PS-LOT-3438-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1808300.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00775	PAID	f	\N
+776	3439	PS-LOT-3439-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1808300.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00776	PAID	f	\N
+777	3441	PS-LOT-3441-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1808300.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00777	PAID	f	\N
+778	3442	PS-LOT-3442-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1808300.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00778	PAID	f	\N
+779	3443	PS-LOT-3443-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2366000.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00779	PAID	f	\N
+780	3444	PS-LOT-3444-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2026-02-25	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00780	PAID	f	\N
+781	3445	PS-LOT-3445-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2366000.00	2026-02-23	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00781	PAID	f	\N
+782	3446	PS-LOT-3446-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2366000.00	2026-02-21	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00782	PAID	f	\N
+783	3447	PS-LOT-3447-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2366000.00	2026-02-19	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00783	PAID	f	\N
+784	3448	PS-LOT-3448-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2366000.00	2026-02-17	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00784	PAID	f	\N
+785	3449	PS-LOT-3449-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1047800.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00785	PAID	f	\N
+786	3451	PS-LOT-3451-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1047800.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00786	PAID	f	\N
+787	3452	PS-LOT-3452-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1047800.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00787	PAID	f	\N
+552	3191	PS-LOT-3191-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2535000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00552	PAID	f	\N
+553	3192	PS-LOT-3192-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00553	PAID	f	\N
+554	3193	PS-LOT-3193-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2535000.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00554	PAID	f	\N
+555	3194	PS-LOT-3194-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2535000.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00555	PAID	f	\N
+388	2952	PS-LOT-2952-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00388	PAID	f	\N
+543	3181	PS-LOT-3181-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1301300.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00543	PAID	f	\N
+1153	2530	PS-LOT-2530-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3166800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01153	PAID	f	\N
+1154	2640	PS-LOT-2640-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1085760.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01154	PAID	f	\N
+1155	2650	PS-LOT-2650-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2412800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01155	PAID	f	\N
+1156	2680	PS-LOT-2680-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3016000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01156	PAID	f	\N
+1157	2700	PS-LOT-2700-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01157	PAID	f	\N
+1158	2760	PS-LOT-2760-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01158	PAID	f	\N
+556	3195	PS-LOT-3195-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2535000.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00556	PAID	f	\N
+557	3196	PS-LOT-3196-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2535000.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00557	PAID	f	\N
+558	3197	PS-LOT-3197-001	Công ty TNHH Phân phối PeakSneaker VN	18	3	1453400.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00558	PAID	f	\N
+559	3198	PS-LOT-3198-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1453400.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00559	PAID	f	\N
+560	3199	PS-LOT-3199-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1453400.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00560	PAID	f	\N
+561	3201	PS-LOT-3201-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1453400.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00561	PAID	f	\N
+562	3202	PS-LOT-3202-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1453400.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00562	PAID	f	\N
+563	3203	PS-LOT-3203-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00563	PAID	f	\N
+564	3204	PS-LOT-3204-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00564	PAID	f	\N
+565	3205	PS-LOT-3205-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1859000.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00565	PAID	f	\N
+567	3207	PS-LOT-3207-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00567	PAID	f	\N
+568	3208	PS-LOT-3208-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1859000.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00568	PAID	f	\N
+569	3209	PS-LOT-3209-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1690000.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00569	PAID	f	\N
+570	3211	PS-LOT-3211-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00570	PAID	f	\N
+571	3212	PS-LOT-3212-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00571	PAID	f	\N
+572	3213	PS-LOT-3213-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00572	PAID	f	\N
+573	3214	PS-LOT-3214-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00573	PAID	f	\N
+575	3216	PS-LOT-3216-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1352000.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00575	PAID	f	\N
+576	3217	PS-LOT-3217-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1352000.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00576	PAID	f	\N
+577	3218	PS-LOT-3218-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1352000.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00577	PAID	f	\N
+1159	2770	PS-LOT-2770-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01159	PAID	f	\N
+578	3219	PS-LOT-3219-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1352000.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00578	PAID	f	\N
+579	3221	PS-LOT-3221-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1352000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00579	PAID	f	\N
+580	3222	PS-LOT-3222-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1352000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00580	PAID	f	\N
+581	3223	PS-LOT-3223-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1352000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00581	PAID	f	\N
+582	3224	PS-LOT-3224-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1352000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00582	PAID	f	\N
+583	3225	PS-LOT-3225-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1352000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00583	PAID	f	\N
+584	3226	PS-LOT-3226-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1352000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00584	PAID	f	\N
+585	3227	PS-LOT-3227-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00585	PAID	f	\N
+586	3228	PS-LOT-3228-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2028000.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00586	PAID	f	\N
+587	3229	PS-LOT-3229-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2028000.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00587	PAID	f	\N
+588	3231	PS-LOT-3231-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	2028000.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00588	PAID	f	\N
+589	3232	PS-LOT-3232-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2028000.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00589	PAID	f	\N
+590	3233	PS-LOT-3233-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2112500.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00590	PAID	f	\N
+591	3234	PS-LOT-3234-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2112500.00	2025-07-30	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00591	PAID	f	\N
+593	3236	PS-LOT-3236-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2112500.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00593	PAID	f	\N
+594	3237	PS-LOT-3237-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2112500.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00594	PAID	f	\N
+595	3238	PS-LOT-3238-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2112500.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00595	PAID	f	\N
+596	3239	PS-LOT-3239-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1352000.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00596	PAID	f	\N
+597	3241	PS-LOT-3241-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1352000.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00597	PAID	f	\N
+598	3242	PS-LOT-3242-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	1352000.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00598	PAID	f	\N
+599	3243	PS-LOT-3243-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1352000.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00599	PAID	f	\N
+600	3244	PS-LOT-3244-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1352000.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00600	PAID	f	\N
+601	3245	PS-LOT-3245-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1352000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00601	PAID	f	\N
+602	3246	PS-LOT-3246-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1352000.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00602	PAID	f	\N
+603	3247	PS-LOT-3247-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1352000.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00603	PAID	f	\N
+604	3248	PS-LOT-3248-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1352000.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00604	PAID	f	\N
+605	3249	PS-LOT-3249-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1352000.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00605	PAID	f	\N
+606	3251	PS-LOT-3251-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	676000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00606	PAID	f	\N
+607	3252	PS-LOT-3252-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	676000.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00607	PAID	f	\N
+608	3253	PS-LOT-3253-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	676000.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00608	PAID	f	\N
+610	3255	PS-LOT-3255-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	676000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00610	PAID	f	\N
+611	3256	PS-LOT-3256-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	676000.00	2026-03-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00611	PAID	f	\N
+612	3257	PS-LOT-3257-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2112500.00	2026-03-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00612	PAID	f	\N
+613	3258	PS-LOT-3258-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	2112500.00	2026-03-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00613	PAID	f	\N
+614	3259	PS-LOT-3259-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2112500.00	2026-03-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00614	PAID	f	\N
+616	3262	PS-LOT-3262-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	2112500.00	2026-03-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00616	PAID	f	\N
+618	3264	PS-LOT-3264-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1808300.00	2026-02-25	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00618	PAID	f	\N
+620	3265	PS-LOT-3265-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1808300.00	2026-02-23	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00620	PAID	f	\N
+621	3266	PS-LOT-3266-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1808300.00	2026-02-21	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00621	PAID	f	\N
+622	3267	PS-LOT-3267-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1808300.00	2026-02-19	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00622	PAID	f	\N
+623	3268	PS-LOT-3268-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1808300.00	2026-02-17	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00623	PAID	f	\N
+624	3269	PS-LOT-3269-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1352000.00	2026-02-15	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00624	PAID	f	\N
+625	3271	PS-LOT-3271-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1352000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00625	PAID	f	\N
+626	3272	PS-LOT-3272-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1352000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00626	PAID	f	\N
+627	3273	PS-LOT-3273-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1352000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00627	PAID	f	\N
+628	3274	PS-LOT-3274-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	1352000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00628	PAID	f	\N
+629	3275	PS-LOT-3275-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00629	PAID	f	\N
+630	3276	PS-LOT-3276-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2535000.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00630	PAID	f	\N
+631	3277	PS-LOT-3277-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2535000.00	2026-01-30	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00631	PAID	f	\N
+632	3278	PS-LOT-3278-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2535000.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00632	PAID	f	\N
+633	3279	PS-LOT-3279-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	2535000.00	2026-01-26	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00633	PAID	f	\N
+634	3281	PS-LOT-3281-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1639300.00	2026-01-22	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00634	PAID	f	\N
+635	3282	PS-LOT-3282-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1639300.00	2026-01-20	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00635	PAID	f	\N
+636	3283	PS-LOT-3283-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1639300.00	2026-01-18	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00636	PAID	f	\N
+637	3284	PS-LOT-3284-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1639300.00	2026-01-16	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00637	PAID	f	\N
+638	3285	PS-LOT-3285-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1639300.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00638	PAID	f	\N
+639	3286	PS-LOT-3286-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	1639300.00	2026-01-12	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00639	PAID	f	\N
+640	3287	PS-LOT-3287-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	980200.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00640	PAID	f	\N
+641	3288	PS-LOT-3288-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	980200.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00641	PAID	f	\N
+642	3289	PS-LOT-3289-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	980200.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00642	PAID	f	\N
+643	3291	PS-LOT-3291-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	980200.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00643	PAID	f	\N
+646	3294	PS-LOT-3294-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1030900.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00646	PAID	f	\N
+647	3295	PS-LOT-3295-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	1030900.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00647	PAID	f	\N
+648	3296	PS-LOT-3296-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1030900.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00648	PAID	f	\N
+649	3297	PS-LOT-3297-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1030900.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00649	PAID	f	\N
+650	3298	PS-LOT-3298-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1030900.00	2025-12-19	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00650	PAID	f	\N
+651	3299	PS-LOT-3299-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1183000.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00651	PAID	f	\N
+652	3301	PS-LOT-3301-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1183000.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00652	PAID	f	\N
+619	3303	PS-LOT-3303-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1183000.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00619	PAID	f	\N
+653	3304	PS-LOT-3304-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1183000.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00653	PAID	f	\N
+654	3305	PS-LOT-3305-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1436500.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00654	PAID	f	\N
+655	3306	PS-LOT-3306-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	1436500.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00655	PAID	f	\N
+656	3307	PS-LOT-3307-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1436500.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00656	PAID	f	\N
+657	3308	PS-LOT-3308-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1436500.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00657	PAID	f	\N
+659	3311	PS-LOT-3311-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1183000.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00659	PAID	f	\N
+660	3312	PS-LOT-3312-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1183000.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00660	PAID	f	\N
+661	3313	PS-LOT-3313-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1183000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00661	PAID	f	\N
+662	3314	PS-LOT-3314-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1183000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00662	PAID	f	\N
+663	3315	PS-LOT-3315-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1183000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00663	PAID	f	\N
+664	3316	PS-LOT-3316-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1183000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00664	PAID	f	\N
+665	3317	PS-LOT-3317-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1267500.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00665	PAID	f	\N
+666	3318	PS-LOT-3318-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1267500.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00666	PAID	f	\N
+667	3319	PS-LOT-3319-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1267500.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00667	PAID	f	\N
+668	3321	PS-LOT-3321-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1267500.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00668	PAID	f	\N
+669	3322	PS-LOT-3322-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	1267500.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00669	PAID	f	\N
+670	3323	PS-LOT-3323-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1267500.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00670	PAID	f	\N
+671	3324	PS-LOT-3324-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00671	PAID	f	\N
+672	3325	PS-LOT-3325-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1267500.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00672	PAID	f	\N
+673	3326	PS-LOT-3326-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1267500.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00673	PAID	f	\N
+674	3327	PS-LOT-3327-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1267500.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00674	PAID	f	\N
+675	3328	PS-LOT-3328-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1267500.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00675	PAID	f	\N
+676	3329	PS-LOT-3329-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	5779800.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00676	PAID	f	\N
+677	3331	PS-LOT-3331-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	5779800.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00677	PAID	f	\N
+678	3332	PS-LOT-3332-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	5779800.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00678	PAID	f	\N
+679	3333	PS-LOT-3333-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	5779800.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00679	PAID	f	\N
+680	3334	PS-LOT-3334-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	5779800.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00680	PAID	f	\N
+681	3335	PS-LOT-3335-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1132300.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00681	PAID	f	\N
+683	3336	PS-LOT-3336-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1132300.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00683	PAID	f	\N
+684	3337	PS-LOT-3337-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	1132300.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00684	PAID	f	\N
+685	3338	PS-LOT-3338-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	1132300.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00685	PAID	f	\N
+686	3339	PS-LOT-3339-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1132300.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00686	PAID	f	\N
+687	3341	PS-LOT-3341-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2940600.00	2025-12-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00687	PAID	f	\N
+688	3342	PS-LOT-3342-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2940600.00	2025-12-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00688	PAID	f	\N
+689	3343	PS-LOT-3343-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2940600.00	2025-12-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00689	PAID	f	\N
+690	3344	PS-LOT-3344-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2940600.00	2025-12-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00690	PAID	f	\N
+691	3345	PS-LOT-3345-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	2940600.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00691	PAID	f	\N
+692	3346	PS-LOT-3346-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	2940600.00	2025-12-13	\N	2026-09-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00692	PAID	f	\N
+693	3347	PS-LOT-3347-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	2704000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00693	PAID	f	\N
+694	3348	PS-LOT-3348-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00694	PAID	f	\N
+695	3349	PS-LOT-3349-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	2704000.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00695	PAID	f	\N
+696	3351	PS-LOT-3351-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2704000.00	2025-12-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00696	PAID	f	\N
+697	3352	PS-LOT-3352-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2704000.00	2025-12-01	\N	2026-09-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00697	PAID	f	\N
+698	3353	PS-LOT-3353-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	845000.00	2025-11-29	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00698	PAID	f	\N
+699	3354	PS-LOT-3354-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	845000.00	2025-11-27	\N	2026-09-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00699	PAID	f	\N
+700	3355	PS-LOT-3355-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	845000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00700	PAID	f	\N
+701	3356	PS-LOT-3356-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	845000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00701	PAID	f	\N
+702	3357	PS-LOT-3357-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	845000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00702	PAID	f	\N
+703	3358	PS-LOT-3358-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	845000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00703	PAID	f	\N
+705	3361	PS-LOT-3361-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1267500.00	2025-11-13	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00705	PAID	f	\N
+706	3362	PS-LOT-3362-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1267500.00	2025-11-11	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00706	PAID	f	\N
+707	3363	PS-LOT-3363-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1267500.00	2025-11-09	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00707	PAID	f	\N
+708	3364	PS-LOT-3364-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1267500.00	2025-11-07	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00708	PAID	f	\N
+709	3365	PS-LOT-3365-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-11-05	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00709	PAID	f	\N
+710	3366	PS-LOT-3366-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1859000.00	2025-11-03	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00710	PAID	f	\N
+712	3367	PS-LOT-3367-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	1859000.00	2025-11-01	\N	2026-09-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00712	PAID	f	\N
+713	3368	PS-LOT-3368-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00713	PAID	f	\N
+714	3369	PS-LOT-3369-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1859000.00	2025-10-28	\N	2026-09-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00714	PAID	f	\N
+715	3371	PS-LOT-3371-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2298400.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00715	PAID	f	\N
+716	3372	PS-LOT-3372-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2298400.00	2025-10-22	\N	2026-08-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00716	PAID	f	\N
+717	3373	PS-LOT-3373-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2298400.00	2025-10-20	\N	2026-08-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00717	PAID	f	\N
+718	3374	PS-LOT-3374-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2298400.00	2025-10-18	\N	2026-08-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00718	PAID	f	\N
+719	3375	PS-LOT-3375-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2298400.00	2025-10-16	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00719	PAID	f	\N
+720	3376	PS-LOT-3376-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2298400.00	2025-10-14	\N	2026-08-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00720	PAID	f	\N
+711	3377	PS-LOT-3377-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2535000.00	2025-10-12	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00711	PAID	f	\N
+721	3378	PS-LOT-3378-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2535000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00721	PAID	f	\N
+722	3379	PS-LOT-3379-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2535000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00722	PAID	f	\N
+723	3381	PS-LOT-3381-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00723	PAID	f	\N
+724	3382	PS-LOT-3382-001	Công ty TNHH Phân phối PeakSneaker VN	11	10	2535000.00	2025-10-02	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00724	PAID	f	\N
+725	3383	PS-LOT-3383-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	6726200.00	2025-09-30	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00725	PAID	f	\N
+726	3384	PS-LOT-3384-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	6726200.00	2025-09-28	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00726	PAID	f	\N
+727	3385	PS-LOT-3385-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	6726200.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00727	PAID	f	\N
+728	3386	PS-LOT-3386-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	6726200.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00728	PAID	f	\N
+729	3387	PS-LOT-3387-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	6726200.00	2025-09-22	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00729	PAID	f	\N
+730	3388	PS-LOT-3388-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	6726200.00	2025-09-20	\N	2026-08-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00730	PAID	f	\N
+731	3389	PS-LOT-3389-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	422500.00	2025-09-18	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00731	PAID	f	\N
+732	3391	PS-LOT-3391-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	422500.00	2025-09-14	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00732	PAID	f	\N
+733	3392	PS-LOT-3392-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	422500.00	2025-09-12	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00733	PAID	f	\N
+734	3393	PS-LOT-3393-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	422500.00	2025-09-10	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00734	PAID	f	\N
+735	3394	PS-LOT-3394-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	422500.00	2025-09-08	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00735	PAID	f	\N
+736	3395	PS-LOT-3395-001	Công ty TNHH Phân phối PeakSneaker VN	8	4	692900.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00736	PAID	f	\N
+737	3396	PS-LOT-3396-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	692900.00	2025-09-04	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00737	PAID	f	\N
+738	3397	PS-LOT-3397-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	692900.00	2025-09-02	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00738	PAID	f	\N
+739	3398	PS-LOT-3398-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	692900.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00739	PAID	f	\N
+740	3399	PS-LOT-3399-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	692900.00	2025-08-29	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00740	PAID	f	\N
+741	3401	PS-LOT-3401-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1690000.00	2025-08-25	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00741	PAID	f	\N
+742	3402	PS-LOT-3402-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1690000.00	2025-08-23	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00742	PAID	f	\N
+743	3403	PS-LOT-3403-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1690000.00	2025-08-21	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00743	PAID	f	\N
+744	3404	PS-LOT-3404-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1690000.00	2025-08-19	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00744	PAID	f	\N
+745	3405	PS-LOT-3405-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1690000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00745	PAID	f	\N
+746	3406	PS-LOT-3406-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1690000.00	2025-08-15	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00746	PAID	f	\N
+748	3408	PS-LOT-3408-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	3447600.00	2025-08-11	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00748	PAID	f	\N
+749	3409	PS-LOT-3409-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3447600.00	2025-08-09	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00749	PAID	f	\N
+750	3411	PS-LOT-3411-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3447600.00	2025-08-05	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00750	PAID	f	\N
+1	52	PS-LOT-52-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2822300.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00001	PAID	f	\N
+2	53	PS-LOT-53-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2822300.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00002	PAID	f	\N
+13	445	PS-LOT-445-001	Công ty TNHH Phân phối PeakSneaker VN	18	16	845000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00013	PAID	f	\N
+14	447	PS-LOT-447-001	Công ty TNHH Phân phối PeakSneaker VN	20	15	845000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00014	PAID	f	\N
+15	468	PS-LOT-468-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1943500.00	2025-12-09	\N	2026-09-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00015	PAID	f	\N
+3	2345	PS-LOT-2345-001	Công ty TNHH Phân phối PeakSneaker VN	14	1	1859000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00003	PAID	f	\N
+4	2346	PS-LOT-2346-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	1859000.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00004	PAID	f	\N
+5	2347	PS-LOT-2347-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1859000.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00005	PAID	f	\N
+21	2348	PS-LOT-2348-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1859000.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00021	PAID	f	\N
+22	2349	PS-LOT-2349-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1859000.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00022	PAID	f	\N
+23	2351	PS-LOT-2351-001	Công ty TNHH Phân phối PeakSneaker VN	20	2	1149200.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00023	PAID	f	\N
+6	2366	PS-LOT-2366-001	Công ty TNHH Phân phối PeakSneaker VN	19	11	2450500.00	2026-02-21	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00006	PAID	f	\N
+7	2367	PS-LOT-2367-001	Công ty TNHH Phân phối PeakSneaker VN	20	18	2450500.00	2026-02-19	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00007	PAID	f	\N
+8	2368	PS-LOT-2368-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2450500.00	2026-02-17	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00008	PAID	f	\N
+9	2435	PS-LOT-2435-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00009	PAID	f	\N
+10	2436	PS-LOT-2436-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00010	PAID	f	\N
+11	2531	PS-LOT-2531-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2704000.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00011	PAID	f	\N
+12	2532	PS-LOT-2532-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2704000.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00012	PAID	f	\N
+16	2747	PS-LOT-2747-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2568800.00	2026-01-10	\N	2026-08-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00016	PAID	f	\N
+17	2748	PS-LOT-2748-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2568800.00	2026-01-08	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00017	PAID	f	\N
+18	2749	PS-LOT-2749-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2568800.00	2026-01-06	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00018	PAID	f	\N
+19	2751	PS-LOT-2751-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2568800.00	2026-01-02	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00019	PAID	f	\N
+20	2752	PS-LOT-2752-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2568800.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00020	PAID	f	\N
+24	2838	PS-LOT-2838-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1690000.00	2025-10-10	\N	2026-08-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00024	PAID	f	\N
+751	3412	PS-LOT-3412-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	3447600.00	2025-08-03	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00751	PAID	f	\N
+752	3413	PS-LOT-3413-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4225000.00	2025-08-01	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00752	PAID	f	\N
+754	3415	PS-LOT-3415-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	4225000.00	2025-07-28	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00754	PAID	f	\N
+755	3416	PS-LOT-3416-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	4225000.00	2025-07-26	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00755	PAID	f	\N
+756	3417	PS-LOT-3417-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4225000.00	2025-07-24	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00756	PAID	f	\N
+757	3418	PS-LOT-3418-001	Công ty TNHH Phân phối PeakSneaker VN	15	10	4225000.00	2025-07-22	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00757	PAID	f	\N
+758	3419	PS-LOT-3419-001	Công ty TNHH Phân phối PeakSneaker VN	16	4	2061800.00	2025-07-20	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00758	PAID	f	\N
+759	3421	PS-LOT-3421-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	2061800.00	2026-04-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00759	PAID	f	\N
+760	3422	PS-LOT-3422-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2061800.00	2026-04-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00760	PAID	f	\N
+761	3423	PS-LOT-3423-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	2061800.00	2026-04-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00761	PAID	f	\N
+762	3424	PS-LOT-3424-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2061800.00	2026-04-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00762	PAID	f	\N
+763	3425	PS-LOT-3425-001	Công ty TNHH Phân phối PeakSneaker VN	6	0	1673100.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00763	PAID	f	\N
+764	3426	PS-LOT-3426-001	Công ty TNHH Phân phối PeakSneaker VN	7	0	1673100.00	2026-04-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00764	PAID	f	\N
+765	3427	PS-LOT-3427-001	Công ty TNHH Phân phối PeakSneaker VN	8	0	1673100.00	2026-03-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00765	PAID	f	\N
+766	3428	PS-LOT-3428-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1673100.00	2026-03-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00766	PAID	f	\N
+767	3429	PS-LOT-3429-001	Công ty TNHH Phân phối PeakSneaker VN	10	0	1673100.00	2026-03-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00767	PAID	f	\N
+59	2438	PS-LOT-2438-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1690000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00059	PAID	f	\N
+67	2447	PS-LOT-2447-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1690000.00	2025-12-11	\N	2026-09-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00067	PAID	f	\N
+102	2486	PS-LOT-2486-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1960400.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00102	PAID	f	\N
+110	2495	PS-LOT-2495-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2366000.00	2025-09-06	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00110	PAID	f	\N
+143	2534	PS-LOT-2534-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2704000.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00143	PAID	f	\N
+149	2541	PS-LOT-2541-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00149	PAID	f	\N
+151	469	PS-LOT-469-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1943500.00	2025-12-07	\N	2026-09-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00151	PAID	f	\N
+153	2591	PS-LOT-2591-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	659100.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00153	PAID	f	\N
+197	2639	PS-LOT-2639-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1216800.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00197	PAID	f	\N
+232	2678	PS-LOT-2678-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	3380000.00	2025-08-31	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00232	PAID	f	\N
+238	2685	PS-LOT-2685-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2535000.00	2025-08-17	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00238	PAID	f	\N
+283	2783	PS-LOT-2783-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2028000.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00283	PAID	f	\N
+331	2831	PS-LOT-2831-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1859000.00	2025-10-24	\N	2026-08-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00331	PAID	f	\N
+348	3302	PS-LOT-3302-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1183000.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00348	PAID	f	\N
+356	2918	PS-LOT-2918-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1842100.00	2026-01-28	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00356	PAID	f	\N
+362	2925	PS-LOT-2925-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2197000.00	2026-01-14	\N	2026-08-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00362	PAID	f	\N
+412	2975	PS-LOT-2975-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2366000.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00412	PAID	f	\N
+454	3021	PS-LOT-3021-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1622400.00	2025-10-04	\N	2026-08-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00454	PAID	f	\N
+485	3119	PS-LOT-3119-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1453400.00	2025-12-17	\N	2026-08-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00485	PAID	f	\N
+523	3158	PS-LOT-3158-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1690000.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00523	PAID	f	\N
+529	3165	PS-LOT-3165-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1639300.00	2025-12-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00529	PAID	f	\N
+566	3206	PS-LOT-3206-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1859000.00	2025-09-24	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00566	PAID	f	\N
+609	3254	PS-LOT-3254-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	676000.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00609	PAID	f	\N
+615	3261	PS-LOT-3261-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2112500.00	2026-03-03	\N	2026-09-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00615	PAID	f	\N
+617	3263	PS-LOT-3263-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1808300.00	2026-02-27	\N	2026-09-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00617	PAID	f	\N
+658	3309	PS-LOT-3309-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1436500.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00658	PAID	f	\N
+704	3359	PS-LOT-3359-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1267500.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00704	PAID	f	\N
+747	3407	PS-LOT-3407-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3447600.00	2025-08-13	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00747	PAID	f	\N
+790	3455	PS-LOT-3455-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1470300.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00790	PAID	f	\N
+825	3494	PS-LOT-3494-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1030900.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00825	PAID	f	\N
+831	3501	PS-LOT-3501-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	3380000.00	2025-11-03	\N	2026-07-22 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00831	PAID	f	\N
+833	3503	PS-LOT-3503-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	507000.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00833	PAID	f	\N
+867	91	PS-LOT-91-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	2366000.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00867	PAID	f	\N
+892	185	PS-LOT-185-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1859000.00	2026-04-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00892	PAID	f	\N
+925	325	PS-LOT-325-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2619500.00	2025-09-26	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00925	PAID	f	\N
+938	371	PS-LOT-371-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1656200.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00938	PAID	f	\N
+979	618	PS-LOT-618-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1791400.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00979	PAID	f	\N
+980	623	PS-LOT-623-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1791400.00	2025-10-30	\N	2026-07-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00980	PAID	f	\N
+1011	859	PS-LOT-859-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1859000.00	2025-10-08	\N	2026-08-23 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01011	PAID	f	\N
+1046	1028	PS-LOT-1028-001	Công ty TNHH Phân phối PeakSneaker VN	1	1	1436500.00	2025-10-30	\N	2026-09-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01046	PAID	f	\N
+1065	1095	PS-LOT-1095-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	12675000.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01065	PAID	f	\N
+1066	1111	PS-LOT-1111-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	4225000.00	2026-02-11	\N	2026-09-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01066	PAID	f	\N
+1069	1112	PS-LOT-1112-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	4225000.00	2026-02-09	\N	2026-09-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01069	PAID	f	\N
+1067	1113	PS-LOT-1113-001	Công ty TNHH Phân phối PeakSneaker VN	14	12	4225000.00	2026-02-07	\N	2026-09-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01067	PAID	f	\N
+1070	1114	PS-LOT-1114-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	4225000.00	2026-02-05	\N	2026-09-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01070	PAID	f	\N
+1071	1115	PS-LOT-1115-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	4225000.00	2026-02-03	\N	2026-09-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01071	PAID	f	\N
+1068	1116	PS-LOT-1116-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	4225000.00	2026-02-01	\N	2026-09-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01068	PAID	f	\N
+1072	1132	PS-LOT-1132-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2720900.00	2025-12-31	\N	2026-08-20 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01072	PAID	f	\N
+1073	1133	PS-LOT-1133-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2720900.00	2025-12-29	\N	2026-08-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01073	PAID	f	\N
+1076	1134	PS-LOT-1134-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	2720900.00	2025-12-27	\N	2026-08-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01076	PAID	f	\N
+1074	1135	PS-LOT-1135-001	Công ty TNHH Phân phối PeakSneaker VN	20	19	2720900.00	2025-12-25	\N	2026-08-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01074	PAID	f	\N
+1075	1136	PS-LOT-1136-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2720900.00	2025-12-23	\N	2026-08-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01075	PAID	f	\N
+1077	1137	PS-LOT-1137-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2720900.00	2025-12-21	\N	2026-08-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01077	PAID	f	\N
+1078	1153	PS-LOT-1153-001	Công ty TNHH Phân phối PeakSneaker VN	13	13	2366000.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01078	PAID	f	\N
+1081	1154	PS-LOT-1154-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2366000.00	2025-11-17	\N	2026-07-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01081	PAID	f	\N
+1079	1155	PS-LOT-1155-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2366000.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01079	PAID	f	\N
+1082	1156	PS-LOT-1156-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	2366000.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01082	PAID	f	\N
+1083	1157	PS-LOT-1157-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	2366000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01083	PAID	f	\N
+1080	1158	PS-LOT-1158-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2366000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01080	PAID	f	\N
+1084	1174	PS-LOT-1174-001	Công ty TNHH Phân phối PeakSneaker VN	11	0	2247700.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01084	PAID	f	\N
+1085	1175	PS-LOT-1175-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	2247700.00	2026-01-04	\N	2026-10-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01085	PAID	f	\N
+1088	1176	PS-LOT-1176-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	2247700.00	2026-01-02	\N	2026-10-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01088	PAID	f	\N
+1086	1177	PS-LOT-1177-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	2247700.00	2025-12-31	\N	2026-10-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01086	PAID	f	\N
+1087	1178	PS-LOT-1178-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	2247700.00	2025-12-29	\N	2026-10-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01087	PAID	f	\N
+1089	1179	PS-LOT-1179-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	2247700.00	2025-12-27	\N	2026-10-02 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01089	PAID	f	\N
+1090	1195	PS-LOT-1195-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	1183000.00	2025-11-25	\N	2026-09-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01090	PAID	f	\N
+1092	1196	PS-LOT-1196-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1183000.00	2025-11-23	\N	2026-09-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01092	PAID	f	\N
+1091	1197	PS-LOT-1197-001	Công ty TNHH Phân phối PeakSneaker VN	18	0	1183000.00	2025-11-21	\N	2026-09-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01091	PAID	f	\N
+1093	1198	PS-LOT-1198-001	Công ty TNHH Phân phối PeakSneaker VN	19	0	1183000.00	2025-11-19	\N	2026-09-13 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01093	PAID	f	\N
+1094	1199	PS-LOT-1199-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1183000.00	2025-11-17	\N	2026-09-12 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-01094	PAID	f	\N
+768	3431	PS-LOT-3431-001	Công ty TNHH Phân phối PeakSneaker VN	12	2	7452900.00	2026-03-23	\N	2026-09-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00768	PAID	f	\N
+769	3432	PS-LOT-3432-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	7452900.00	2026-03-21	\N	2026-09-29 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00769	PAID	f	\N
+770	3433	PS-LOT-3433-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	7452900.00	2026-03-19	\N	2026-09-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00770	PAID	f	\N
+771	3434	PS-LOT-3434-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	7452900.00	2026-03-17	\N	2026-09-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00771	PAID	f	\N
+772	3435	PS-LOT-3435-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	7452900.00	2026-03-15	\N	2026-09-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00772	PAID	f	\N
+813	3481	PS-LOT-3481-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	929500.00	2025-12-13	\N	2026-08-11 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00813	PAID	f	\N
+814	3482	PS-LOT-3482-001	Công ty TNHH Phân phối PeakSneaker VN	15	11	929500.00	2025-12-11	\N	2026-08-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00814	PAID	f	\N
+815	3483	PS-LOT-3483-001	Công ty TNHH Phân phối PeakSneaker VN	16	0	929500.00	2025-12-09	\N	2026-08-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00815	PAID	f	\N
+816	3484	PS-LOT-3484-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	929500.00	2025-12-07	\N	2026-08-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00816	PAID	f	\N
+817	3485	PS-LOT-3485-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1892800.00	2025-12-05	\N	2026-08-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00817	PAID	f	\N
+818	3486	PS-LOT-3486-001	Công ty TNHH Phân phối PeakSneaker VN	19	12	1892800.00	2025-12-03	\N	2026-08-06 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00818	PAID	f	\N
+819	3487	PS-LOT-3487-001	Công ty TNHH Phân phối PeakSneaker VN	20	0	1892800.00	2025-12-01	\N	2026-08-05 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00819	PAID	f	\N
+820	3488	PS-LOT-3488-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1892800.00	2025-11-29	\N	2026-08-04 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00820	PAID	f	\N
+821	3489	PS-LOT-3489-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1892800.00	2025-11-27	\N	2026-08-03 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00821	PAID	f	\N
+822	3491	PS-LOT-3491-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	1030900.00	2025-11-23	\N	2026-08-01 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00822	PAID	f	\N
+823	3492	PS-LOT-3492-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1030900.00	2025-11-21	\N	2026-07-31 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00823	PAID	f	\N
+824	3493	PS-LOT-3493-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1030900.00	2025-11-19	\N	2026-07-30 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00824	PAID	f	\N
+826	3495	PS-LOT-3495-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1030900.00	2025-11-15	\N	2026-07-28 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00826	PAID	f	\N
+827	3496	PS-LOT-3496-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	1030900.00	2025-11-13	\N	2026-07-27 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00827	PAID	f	\N
+828	3497	PS-LOT-3497-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	3380000.00	2025-11-11	\N	2026-07-26 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00828	PAID	f	\N
+829	3498	PS-LOT-3498-001	Công ty TNHH Phân phối PeakSneaker VN	15	12	3380000.00	2025-11-09	\N	2026-07-25 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00829	PAID	f	\N
+830	3499	PS-LOT-3499-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	3380000.00	2025-11-07	\N	2026-07-24 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00830	PAID	f	\N
+832	3502	PS-LOT-3502-001	Công ty TNHH Phân phối PeakSneaker VN	19	10	3380000.00	2025-11-01	\N	2026-07-21 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00832	PAID	f	\N
+834	3504	PS-LOT-3504-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	507000.00	2025-10-28	\N	2026-07-19 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00834	PAID	f	\N
+835	3505	PS-LOT-3505-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	507000.00	2025-10-26	\N	2026-07-18 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00835	PAID	f	\N
+836	3506	PS-LOT-3506-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	507000.00	2025-10-24	\N	2026-07-17 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00836	PAID	f	\N
+837	3507	PS-LOT-3507-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	507000.00	2025-10-22	\N	2026-07-16 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00837	PAID	f	\N
+838	3508	PS-LOT-3508-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	507000.00	2025-10-20	\N	2026-07-15 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00838	PAID	f	\N
+839	3509	PS-LOT-3509-001	Công ty TNHH Phân phối PeakSneaker VN	10	3	642200.00	2025-10-18	\N	2026-07-14 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00839	PAID	f	\N
+840	3511	PS-LOT-3511-001	Công ty TNHH Phân phối PeakSneaker VN	12	0	642200.00	2026-01-12	\N	2026-10-10 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00840	PAID	f	\N
+841	3512	PS-LOT-3512-001	Công ty TNHH Phân phối PeakSneaker VN	1	0	642200.00	2026-01-10	\N	2026-10-09 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00841	PAID	f	\N
+842	3513	PS-LOT-3513-001	Công ty TNHH Phân phối PeakSneaker VN	14	0	642200.00	2026-01-08	\N	2026-10-08 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00842	PAID	f	\N
+843	3514	PS-LOT-3514-001	Công ty TNHH Phân phối PeakSneaker VN	15	0	642200.00	2026-01-06	\N	2026-10-07 14:49:15.587851+00	PO-2026-DEFAULT	HD-VAT-2026-00843	PAID	f	\N
+1121	3	PS-LOT-3-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01121	PAID	f	\N
+1122	5	PS-LOT-5-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01122	PAID	f	\N
+1125	9	PS-LOT-9-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	2204000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01125	PAID	f	\N
+1126	10	PS-LOT-10-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2204000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01126	PAID	f	\N
+1127	40	PS-LOT-40-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	904800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01127	PAID	f	\N
+1128	50	PS-LOT-50-001	Công ty TNHH Phân phối PeakSneaker VN	20	20	2518360.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01128	PAID	f	\N
+1129	90	PS-LOT-90-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	2111200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01129	PAID	f	\N
+1130	110	PS-LOT-110-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	2246920.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01130	PAID	f	\N
+1131	150	PS-LOT-150-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	754000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01131	PAID	f	\N
+1132	180	PS-LOT-180-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01132	PAID	f	\N
+1133	200	PS-LOT-200-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01133	PAID	f	\N
+1134	220	PS-LOT-220-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1960400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01134	PAID	f	\N
+1135	240	PS-LOT-240-001	Công ty TNHH Phân phối PeakSneaker VN	18	18	1221480.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01135	PAID	f	\N
+1136	330	PS-LOT-330-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	2337400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01136	PAID	f	\N
+1137	350	PS-LOT-350-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	829400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01137	PAID	f	\N
+1138	440	PS-LOT-440-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	965120.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01138	PAID	f	\N
+1139	460	PS-LOT-460-001	Công ty TNHH Phân phối PeakSneaker VN	19	19	1070680.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01139	PAID	f	\N
+1140	470	PS-LOT-470-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1734200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01140	PAID	f	\N
+1141	490	PS-LOT-490-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	950040.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01141	PAID	f	\N
+1142	560	PS-LOT-560-001	Công ty TNHH Phân phối PeakSneaker VN	17	17	1206400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01142	PAID	f	\N
+1143	620	PS-LOT-620-001	Công ty TNHH Phân phối PeakSneaker VN	14	14	1598480.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01143	PAID	f	\N
+1144	710	PS-LOT-710-001	Công ty TNHH Phân phối PeakSneaker VN	11	11	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01144	PAID	f	\N
+1146	840	PS-LOT-840-001	Công ty TNHH Phân phối PeakSneaker VN	15	15	1402440.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01146	PAID	f	\N
+1147	860	PS-LOT-860-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01147	PAID	f	\N
+1148	900	PS-LOT-900-001	Công ty TNHH Phân phối PeakSneaker VN	9	9	1658800.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01148	PAID	f	\N
+1149	1050	PS-LOT-1050-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2126280.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01149	PAID	f	\N
+1150	2370	PS-LOT-2370-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1960400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01150	PAID	f	\N
+1151	2440	PS-LOT-2440-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01151	PAID	f	\N
+1152	2500	PS-LOT-2500-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2111200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01152	PAID	f	\N
+1160	2800	PS-LOT-2800-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1508000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01160	PAID	f	\N
+1161	2910	PS-LOT-2910-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	1960400.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01161	PAID	f	\N
+1162	2920	PS-LOT-2920-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	1643720.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01162	PAID	f	\N
+1163	2940	PS-LOT-2940-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01163	PAID	f	\N
+1164	2950	PS-LOT-2950-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2262000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01164	PAID	f	\N
+1165	2970	PS-LOT-2970-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	874640.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01165	PAID	f	\N
+1166	2980	PS-LOT-2980-001	Công ty TNHH Phân phối PeakSneaker VN	10	10	2111200.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01166	PAID	f	\N
+1167	3000	PS-LOT-3000-001	Công ty TNHH Phân phối PeakSneaker VN	12	12	2186600.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01167	PAID	f	\N
+1119	1	PS-LOT-1-001	Công ty TNHH Phân phối PeakSneaker VN	16	16	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01119	PAID	f	\N
+1120	2	PS-LOT-2-001	Công ty TNHH Phân phối PeakSneaker VN	8	8	1682000.00	2026-08-13	\N	2026-10-12 07:52:58.318852+00	PO-2026-DEFAULT	HD-VAT-2026-01120	PAID	f	\N
+1118	3538	PS-LOT-140110-ONESIZE-001	Công ty Phân phối Jason Markk VN	18	3	225620.00	2026-08-13	2028-10-11	2026-10-12 05:14:43.760286+00	PO-2026-DEFAULT	HD-VAT-2026-01118	PAID	f	\N
 \.
 
 
@@ -7429,7 +7527,12 @@ COPY public.order_items (id, order_id, product_variant_id, product_name, sku, va
 20104	10083	12	New Balance 550 White Green	NB550-GRN-42	White Green - 42	1	3120000.00	3120000.00
 20105	10084	467	Jordan 1 Low Rare Air	553558-147-41	Rare Air - Size 41	1	2990000.00	2990000.00
 20106	10085	3293	Converse Chuck Taylor All Star Hi Dragon Ball Z Goku	A21842C-39	Dragon Ball Z Goku - 39	2	1586000.00	3172000.00
+20231	10219	7	Air Jordan 1 Low Chicago Bulls	AJ1-CHI-41	Chicago 41	1	4200000.00	4200000.00
 20153	10132	3293	Converse Chuck Taylor All Star Hi Dragon Ball Z Goku	A21842C-39	Dragon Ball Z Goku 39	1	1268800.00	1268800.00
+20232	10220	3293	Converse Chuck Taylor All Star Hi Dragon Ball Z Goku	A21842C-39	Dragon Ball Z Goku 39	1	1268800.00	1268800.00
+20233	10220	3537	Jason Markk Ready-To-Use Foam Cleaner	110110-ONESIZE	Standard ONE SIZE	1	459000.00	459000.00
+20234	10220	3525	Jordan Everyday Crew Socks 1 Pair	IB0828-010-S	Black/White S	1	450000.00	450000.00
+20235	10221	6	Air Jordan 1 Low Chicago Bulls	AJ1-CHI-40	Chicago 40	1	4200000.00	4200000.00
 \.
 
 
@@ -7438,10 +7541,8 @@ COPY public.order_items (id, order_id, product_variant_id, product_name, sku, va
 --
 
 COPY public.order_return_items (id, order_return_id, order_item_id, requested_quantity, approved_quantity, received_quantity, restockable_quantity, replacement_variant_id, condition_note, restocked_at) FROM stdin;
-1	40004	20042	1	1	0	0	\N	\N	\N
 4	40002	20015	1	1	1	1	3119	Migrated from legacy whole-order RMA	2026-10-12 16:32:43.284982+00
 5	40005	20029	1	0	0	0	\N	\N	\N
-3	40001	20014	1	1	0	0	\N	\N	\N
 10	40010	20089	1	1	1	0	\N	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
 11	40011	20090	1	1	0	0	7	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
 12	40012	20091	1	1	1	1	10	Hàng mới 100%, đủ hộp tag, nhập lại kho	2026-11-12 05:55:58.663793+00
@@ -7450,11 +7551,13 @@ COPY public.order_return_items (id, order_return_id, order_item_id, requested_qu
 15	40015	20094	1	0	0	0	\N	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
 18	40018	20097	1	1	1	0	\N	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
 19	40019	20098	1	0	0	0	\N	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
-21	40021	20100	1	0	0	0	\N	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
 2	40003	20032	1	1	1	1	\N	Migrated from legacy whole-order RMA	2026-12-06 06:12:29.98603+00
 16	40016	20095	1	0	0	0	49	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
 17	40017	20096	1	1	0	0	87	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
 20	40020	20099	1	1	1	1	7	Hàng mới 100%, đủ hộp tag, nhập lại kho	2026-11-12 05:55:58.663793+00
+1	40004	20042	1	1	1	1	\N	\N	\N
+21	40021	20100	1	1	0	0	\N	Hàng lỗi sản xuất, chuyển khu vực cách ly lỗi	\N
+3	40001	20014	1	1	1	1	\N	\N	\N
 \.
 
 
@@ -7465,9 +7568,9 @@ COPY public.order_return_items (id, order_return_id, order_item_id, requested_qu
 COPY public.order_returns (id, order_id, user_id, return_type, reason, evidence_images, status, refund_amount, admin_notes, processed_by, created_at, updated_at, reason_code) FROM stdin;
 40003	10022	1001	RETURN_REFUND	Sản phẩm không phù hợp nhu cầu sử dụng.	[]	COMPLETED	2080000.00	Kho đã nhận hàng, chờ hoàn tiền.	admin@peaksneaker.com	2026-09-03 16:32:43.284982+00	2026-12-06 06:12:29.850495+00	CHANGE_OF_MIND
 40002	10011	1006	EXCHANGE	Cần đổi sang size lớn hơn để mang thoải mái.	[]	COMPLETED	0.00	Đã đổi size và bàn giao lại cho khách.	admin@peaksneaker.com	2026-10-08 16:32:43.284982+00	2026-10-12 16:32:43.284982+00	WRONG_SIZE
-40004	10029	1007	EXCHANGE	Muốn đổi sang màu khác cùng dòng sản phẩm.	[]	APPROVED	0.00	Đã duyệt, chờ khách gửi hàng về kho.	admin@peaksneaker.com	2026-06-28 16:32:43.284982+00	2026-06-30 16:32:43.284982+00	CHANGE_OF_MIND
 40005	10020	1006	RETURN_REFUND	Yêu cầu trả hàng sau thời hạn quy định.	[]	REJECTED	0.00	Từ chối do yêu cầu quá thời hạn đổi trả.	admin@peaksneaker.com	2026-09-13 16:32:43.284982+00	2026-09-14 16:32:43.284982+00	OTHER
-40001	10010	2	RETURN_REFUND	Sản phẩm có vết keo nhỏ ở phần đế.	["https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738401/peaksneaker/products/air-jordan-1-low-chicago-bulls/01.avif"]	APPROVED	0.00	\N	admin@peaksneaker.com	2026-10-16 16:32:43.284982+00	2026-11-03 17:31:05.611332+00	DEFECTIVE_PRODUCT
+40004	10029	1007	EXCHANGE	Muốn đổi sang màu khác cùng dòng sản phẩm.	[]	GOODS_RECEIVED	0.00	Đã duyệt, chờ khách gửi hàng về kho.	trannhattruong257@gmail.com	2026-06-28 16:32:43.284982+00	2026-12-09 16:24:23.201325+00	CHANGE_OF_MIND
+40001	10010	2	RETURN_REFUND	Sản phẩm có vết keo nhỏ ở phần đế.	["https://res.cloudinary.com/nbnaq3bw/image/upload/v1791738401/peaksneaker/products/air-jordan-1-low-chicago-bulls/01.avif"]	GOODS_RECEIVED	0.00	\N	admin@peaksneaker.com	2026-10-16 16:32:43.284982+00	2026-12-11 19:39:14.327785+00	DEFECTIVE_PRODUCT
 40010	10069	1201	RETURN_REFUND	Đế giày bị bung keo phần mũi chân phải và đường chỉ may bên hông không đều	["https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=400&q=80"]	GOODS_RECEIVED	2900000.00	Kho đã nhận lại kiện hàng, kỹ thuật viên kiểm định xác nhận lỗi gia công từ nhà sản xuất Nike	mai.nt@peaksneaker.com	2026-01-23 07:00:00+00	2026-01-23 07:00:00+00	DEFECTIVE_PRODUCT
 40011	10070	1202	EXCHANGE	Đặt Air Jordan 1 Low Chicago nhưng đóng gói nhầm bản màu khác	["https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=400&q=80"]	APPROVED	0.00	CSKH đã duyệt yêu cầu đổi hàng, đã tạo vận đơn đổi 1-1 cho khách hàng	thao.t@peaksneaker.com	2026-02-21 09:15:00+00	2026-02-21 09:15:00+00	WRONG_ITEM
 40012	10071	1203	EXCHANGE	Size 41 đi bị kích ngón chân cái, cần đổi lên size 42 cùng màu Core Black	["https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?auto=format&fit=crop&w=400&q=80"]	COMPLETED	0.00	Đã hoàn tất đổi size 42 thành công, khách đã nhận giày mới và rất ưng ý	duc.p@peaksneaker.com	2026-03-15 03:20:00+00	2026-03-15 03:20:00+00	WRONG_SIZE
@@ -7478,8 +7581,8 @@ COPY public.order_returns (id, order_id, user_id, return_type, reason, evidence_
 40017	10075	1207	EXCHANGE	Chân nữ bè ngang mang size 37 hơi chật mép ngón chân út, muốn đổi sang size 38	["https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&w=400&q=80"]	APPROVED	0.00	Đã duyệt yêu cầu đổi hàng. Hướng dẫn khách hàng đóng gói nguyên hộp gửi về kho	thao.t@peaksneaker.com	2026-07-21 07:00:00+00	2026-07-21 07:00:00+00	WRONG_SIZE
 40018	10076	1208	RETURN_REFUND	Hình in Dragon Ball ở má giày bị lem mực nhẹ	["https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=400&q=80"]	COMPLETED	2340000.00	Xác nhận lỗi in ấn từ nhà máy Converse, đã hoàn tất hoàn tiền cho khách	admin@peaksneaker.com	2026-08-13 09:30:00+00	2026-08-13 09:30:00+00	DEFECTIVE_PRODUCT
 40019	10077	1213	RETURN_REFUND	Khách khiếu nại đệm gót không êm như tưởng tượng	["https://images.unsplash.com/photo-1597045566677-8cf032ed6634?auto=format&fit=crop&w=400&q=80"]	REJECTED	0.00	Từ chối: Sản phẩm hoàn toàn đúng thông số kỹ thuật tiêu chuẩn của Nike Air Jordan 1 Low	duc.p@peaksneaker.com	2026-09-08 03:15:00+00	2026-09-08 03:15:00+00	NOT_AS_DESCRIBED
-40020	10078	1214	EXCHANGE	Muốn đổi size 39 sang size 40 cho thoải mái ngón chân	["https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=400&q=80"]	GOODS_RECEIVED	0.00	Kho đã nhận lại hàng, sản phẩm còn nguyên tem mác hộp giày nguyên vẹn, chuẩn bị xuất đôi size 40	mai.nt@peaksneaker.com	2026-09-28 09:40:00+00	2026-09-28 09:40:00+00	WRONG_SIZE
-40021	10079	1215	RETURN_REFUND	Lỗ xỏ dây giày bên trái bị lệch khoảng cách so với chiếc bên phải	["https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&w=400&q=80"]	REQUESTED	2860000.00	Khách hàng mới tạo yêu cầu qua ứng dụng vào sáng nay	\N	2026-10-15 08:10:00+00	2026-10-15 08:10:00+00	DEFECTIVE_PRODUCT
+40021	10079	1215	RETURN_REFUND	Lỗ xỏ dây giày bên trái bị lệch khoảng cách so với chiếc bên phải	["https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&w=400&q=80"]	APPROVED	2860000.00	Khách hàng mới tạo yêu cầu qua ứng dụng vào sáng nay	admin@peaksneaker.com	2026-10-15 08:10:00+00	2026-12-11 19:35:19.622849+00	DEFECTIVE_PRODUCT
+40020	10078	1214	EXCHANGE	Muốn đổi size 39 sang size 40 cho thoải mái ngón chân	["https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=400&q=80"]	COMPLETED	0.00	Kho đã nhận lại hàng, sản phẩm còn nguyên tem mác hộp giày nguyên vẹn, chuẩn bị xuất đôi size 40	trannhattruong257@gmail.com	2026-09-28 09:40:00+00	2026-12-09 16:24:35.23116+00	WRONG_SIZE
 \.
 
 
@@ -7489,7 +7592,9 @@ COPY public.order_returns (id, order_id, user_id, return_type, reason, evidence_
 
 COPY public.orders (id, order_code, user_id, voucher_id, subtotal_amount, discount_amount, shipping_fee, final_amount, status, payment_status, payment_method, ghn_order_code, ghn_tracking_status, shipping_name, shipping_phone, shipping_province, shipping_district, shipping_ward, shipping_street, note, cancel_reason, created_at, updated_at, delivered_at, checkout_key, shipping_district_id, shipping_ward_code) FROM stdin;
 10041	PS-20261111-P101	1201	\N	2900000.00	0.00	30000.00	2930000.00	PENDING	UNPAID	COD	\N	\N	Hoàng Văn Phúc	0938123456	TP. Hồ Chí Minh	TP. Thủ Đức	Phường Linh Trung	25 Võ Văn Ngân	Giao buổi chiều sau 17h giúp mình nhé	\N	2026-11-11 07:10:00+00	2026-11-11 07:10:00+00	\N	\N	3695	90737
+10220	PS-20261211Z-98D5F735	1276	\N	2177800.00	0.00	0.00	2177800.00	PENDING	UNPAID	COD	\N	\N	Quỳnh	0987654321	Bến Tre	Thành phố Bến Tre	Phường 1	Số 5, Đường Số 10		\N	2026-12-11 09:01:06.247423+00	2026-12-11 09:01:06.247423+00	\N	50533a75-2de7-4633-805e-669c9cb81a0b	1558	560101
 10043	PS-20261112-P103	1203	\N	3800000.00	0.00	30000.00	3830000.00	PROCESSING	UNPAID	COD	LY6X7K	ready_to_pick	Vũ Tuấn Kiệt	0918765432	Đà Nẵng	Quận Hải Châu	Phường Thạch Thang	88 Bạch Đằng	\N	\N	2026-11-12 01:20:00+00	2026-12-07 16:26:35.570434+00	\N	\N	1530	30101
+10219	PS-20261211Z-AF7D2E44	1276	1001	4200000.00	500000.00	0.00	3700000.00	PENDING	UNPAID	COD	\N	\N	Quỳnh	0987654321	Bến Tre	Thành phố Bến Tre	Phường 1	Số 5, Đường Số 10		\N	2026-12-11 08:56:19.138685+00	2026-12-11 08:56:19.138685+00	\N	7212b7db-fed7-47da-aca3-09cb20fb1412	1558	560101
 10046	PS-20261110-C101	1206	2	4342000.00	30000.00	30000.00	4342000.00	CONFIRMED	UNPAID	COD	\N	\N	Lê Thị Thu Hà	0965432109	Cần Thơ	Quận Ninh Kiều	Phường An Khánh	34 Nguyễn Văn Cừ	Đã xác nhận điện thoại với khách hàng	\N	2026-11-10 03:00:00+00	2026-11-10 03:00:00+00	\N	\N	1572	50101
 10047	PS-20261110-C102	1207	1007	3640000.00	364000.00	35000.00	3311000.00	CONFIRMED	PAID	VNPAY	\N	\N	Trịnh Quốc Bảo	0943210987	Hải Phòng	Quận Hồng Bàng	Phường Hoàng Văn Thụ	56 Đinh Tiên Hoàng	Đã thanh toán qua VNPay thành công	\N	2026-11-10 07:20:00+00	2026-11-10 07:20:00+00	\N	\N	1560	60101
 10048	PS-20261110-C103	1208	\N	2340000.00	0.00	30000.00	2370000.00	CONFIRMED	UNPAID	COD	\N	\N	Ngô Thị Bích Ngọc	0932109876	TP. Hồ Chí Minh	Quận 3	Phường Võ Thị Sáu	120 Nam Kỳ Khởi Nghĩa	\N	\N	2026-11-10 10:45:00+00	2026-11-10 10:45:00+00	\N	\N	1444	20301
@@ -7506,16 +7611,17 @@ COPY public.orders (id, order_code, user_id, voucher_id, subtotal_amount, discou
 10056	PS-20261110-PR106	1216	\N	1560000.00	0.00	30000.00	1590000.00	PROCESSING	UNPAID	COD	GHN26111006	ready_to_pick	Trần Bảo Châu	0936456789	TP. Hồ Chí Minh	Quận Bình Thạnh	Phường 25	48 Điện Biên Phủ	\N	\N	2026-11-10 09:30:00+00	2026-11-10 09:30:00+00	\N	\N	1450	20801
 10057	PS-20261108-SH101	1201	1	4200000.00	300000.00	30000.00	3930000.00	SHIPPING	PAID	VNPAY	GHN26110801	delivering	Hoàng Văn Phúc (Văn phòng)	0938123456	TP. Hồ Chí Minh	Quận 1	Phường Bến Nghé	Tòa nhà Bitexco, 2 Hải Triều	Giao tầng 12 lễ tân	\N	2026-11-08 01:30:00+00	2026-11-08 01:30:00+00	\N	\N	1442	20101
 10058	PS-20261108-SH102	1202	\N	3120000.00	0.00	35000.00	3155000.00	SHIPPING	UNPAID	COD	GHN26110802	picking	Đặng Thị Kim Ngân (Cơ quan)	0909876543	Hà Nội	Quận Cầu Giấy	Phường Dịch Vọng Hậu	12 Duy Tân	\N	\N	2026-11-08 03:15:00+00	2026-11-08 03:15:00+00	\N	\N	1485	100401
+10068	PS-20261107-DL105	1212	\N	2860000.00	0.00	35000.00	2895000.00	COMPLETED	PAID	COD	GHN26110705	delivered	Lương Cẩm Tú	0989012345	Hà Nội	Quận Tây Hồ	Phường Quảng An	18 Đặng Thai Mai	\N	\N	2026-11-07 08:50:00+00	2026-12-11 19:06:32.79129+00	2026-11-09 11:00:00+00	\N	1488	100701
+10221	PS-20261211Z-EE79FF74	1276	1007	4200000.00	400000.00	0.00	3800000.00	DELIVERED	PAID	VNPAY	LYPB9E	delivered	Quỳnh	0987654321	Bến Tre	Thành phố Bến Tre	Phường 1	Số 5, Đường Số 10		\N	2026-12-11 18:25:18.123403+00	2026-12-11 18:28:17.711576+00	2026-12-11 18:28:21+00	02cd8d6a-4c6e-45c0-bc0a-edd5ef474e9c	1558	560101
+10064	PS-20261106-DL101	1208	\N	2340000.00	0.00	30000.00	2370000.00	COMPLETED	PAID	COD	GHN26110601	delivered	Ngô Thị Bích Ngọc (Cơ quan)	0932109876	TP. Hồ Chí Minh	Quận 1	Phường Đa Kao	33 Nguyễn Thị Minh Khai	Đã nhận hàng từ bưu tá	\N	2026-11-06 02:30:00+00	2026-12-11 19:06:32.787064+00	2026-11-08 08:40:00+00	\N	1442	20102
+10065	PS-20261106-DL102	1209	1	2548000.00	254800.00	35000.00	2328200.00	COMPLETED	PAID	VNPAY	GHN26110602	delivered	Đinh Gia Huy	0921098765	Hà Nội	Quận Đống Đa	Phường Ô Chợ Dừa	78 Tôn Đức Thắng	\N	\N	2026-11-06 07:00:00+00	2026-12-11 19:06:32.790284+00	2026-11-08 10:20:00+00	\N	1484	100301
+10066	PS-20261107-DL103	1210	\N	2600000.00	0.00	30000.00	2630000.00	COMPLETED	PAID	COD	GHN26110703	delivered	Dương Khánh Vân (Nhà bố mẹ)	0910987654	Đà Nẵng	Quận Thanh Khê	Phường Vĩnh Trung	54 Hùng Vương	\N	\N	2026-11-07 03:15:00+00	2026-12-11 19:06:32.79129+00	2026-11-09 07:10:00+00	\N	1531	30201
 10059	PS-20261108-SH103	1203	1002	4342000.00	200000.00	30000.00	4172000.00	SHIPPING	PAID	VNPAY	GHN26110803	delivering	Vũ Tuấn Kiệt	0918765432	Đà Nẵng	Quận Hải Châu	Phường Thạch Thang	88 Bạch Đằng	\N	\N	2026-11-08 07:00:00+00	2026-11-08 07:00:00+00	\N	\N	1530	30101
 10060	PS-20261109-SH104	1204	\N	2900000.00	0.00	30000.00	2930000.00	SHIPPING	UNPAID	COD	GHN26110904	delivering	Đoàn Mỹ Linh	0987654321	TP. Hồ Chí Minh	Quận 7	Phường Tân Phong	101 Nguyễn Đức Cảnh	\N	\N	2026-11-09 01:40:00+00	2026-11-09 01:40:00+00	\N	\N	1451	20901
 10061	PS-20261109-SH105	1205	1003	3640000.00	250000.00	30000.00	3420000.00	SHIPPING	PAID	VNPAY	GHN26110905	delivering	Phan Thanh Tùng (Nhà riêng)	0976543210	Bình Dương	TP. Dĩ An	Phường Dĩ An	15 Lý Thường Kiệt	\N	\N	2026-11-09 04:20:00+00	2026-11-09 04:20:00+00	\N	\N	1542	40102
 10062	PS-20261109-SH106	1206	\N	1560000.00	0.00	30000.00	1590000.00	SHIPPING	UNPAID	COD	GHN26110906	picking	Lê Thị Thu Hà (Cơ quan)	0965432109	Cần Thơ	Quận Cái Răng	Phường Lê Bình	80 Phạm Hùng	\N	\N	2026-11-09 07:50:00+00	2026-11-09 07:50:00+00	\N	\N	1572	50102
+10067	PS-20261107-DL104	1211	1008	1586000.00	50000.00	30000.00	1566000.00	COMPLETED	PAID	VNPAY	GHN26110704	delivered	Trương Vĩnh Ký	0908765432	TP. Hồ Chí Minh	Quận 5	Phường 1	339 An Dương Vương	\N	\N	2026-11-07 06:40:00+00	2026-12-11 19:06:32.79129+00	2026-11-09 09:30:00+00	\N	1446	20501
 10063	PS-20261109-SH107	1207	1007	3800000.00	380000.00	35000.00	3455000.00	SHIPPING	PAID	VNPAY	GHN26110907	delivering	Trịnh Quốc Bảo	0943210987	Hải Phòng	Quận Hồng Bàng	Phường Hoàng Văn Thụ	56 Đinh Tiên Hoàng	\N	\N	2026-11-09 09:15:00+00	2026-11-09 09:15:00+00	\N	\N	1560	60101
-10064	PS-20261106-DL101	1208	\N	2340000.00	0.00	30000.00	2370000.00	DELIVERED	PAID	COD	GHN26110601	delivered	Ngô Thị Bích Ngọc (Cơ quan)	0932109876	TP. Hồ Chí Minh	Quận 1	Phường Đa Kao	33 Nguyễn Thị Minh Khai	Đã nhận hàng từ bưu tá	\N	2026-11-06 02:30:00+00	2026-11-06 02:30:00+00	2026-11-08 08:40:00+00	\N	1442	20102
-10065	PS-20261106-DL102	1209	1	2548000.00	254800.00	35000.00	2328200.00	DELIVERED	PAID	VNPAY	GHN26110602	delivered	Đinh Gia Huy	0921098765	Hà Nội	Quận Đống Đa	Phường Ô Chợ Dừa	78 Tôn Đức Thắng	\N	\N	2026-11-06 07:00:00+00	2026-11-06 07:00:00+00	2026-11-08 10:20:00+00	\N	1484	100301
-10066	PS-20261107-DL103	1210	\N	2600000.00	0.00	30000.00	2630000.00	DELIVERED	PAID	COD	GHN26110703	delivered	Dương Khánh Vân (Nhà bố mẹ)	0910987654	Đà Nẵng	Quận Thanh Khê	Phường Vĩnh Trung	54 Hùng Vương	\N	\N	2026-11-07 03:15:00+00	2026-11-07 03:15:00+00	2026-11-09 07:10:00+00	\N	1531	30201
-10067	PS-20261107-DL104	1211	1008	1586000.00	50000.00	30000.00	1566000.00	DELIVERED	PAID	VNPAY	GHN26110704	delivered	Trương Vĩnh Ký	0908765432	TP. Hồ Chí Minh	Quận 5	Phường 1	339 An Dương Vương	\N	\N	2026-11-07 06:40:00+00	2026-11-07 06:40:00+00	2026-11-09 09:30:00+00	\N	1446	20501
-10068	PS-20261107-DL105	1212	\N	2860000.00	0.00	35000.00	2895000.00	DELIVERED	PAID	COD	GHN26110705	delivered	Lương Cẩm Tú	0989012345	Hà Nội	Quận Tây Hồ	Phường Quảng An	18 Đặng Thai Mai	\N	\N	2026-11-07 08:50:00+00	2026-11-07 08:50:00+00	2026-11-09 11:00:00+00	\N	1488	100701
 10069	PS-20260120-CP001	1201	1	2900000.00	290000.00	30000.00	2640000.00	COMPLETED	PAID	COD	GHN26012001	delivered	Hoàng Văn Phúc	0938123456	TP. Hồ Chí Minh	TP. Thủ Đức	Phường Linh Trung	25 Võ Văn Ngân	Đã hoàn tất thanh toán và kiểm tra	\N	2026-01-20 02:00:00+00	2026-01-20 02:00:00+00	2026-01-22 07:00:00+00	\N	3695	90737
 10070	PS-20260218-CP002	1202	1001	4200000.00	500000.00	35000.00	3735000.00	COMPLETED	PAID	VNPAY	GHN26021802	delivered	Đặng Thị Kim Ngân	0909876543	Hà Nội	Quận Ba Đình	Phường Điện Biên	45 Điện Biên Phủ	\N	\N	2026-02-18 04:30:00+00	2026-02-18 04:30:00+00	2026-02-20 09:15:00+00	\N	1482	100101
 10071	PS-20260312-CP003	1203	\N	3800000.00	0.00	30000.00	3830000.00	COMPLETED	PAID	COD	GHN26031203	delivered	Vũ Tuấn Kiệt	0918765432	Đà Nẵng	Quận Hải Châu	Phường Thạch Thang	88 Bạch Đằng	\N	\N	2026-03-12 07:10:00+00	2026-03-12 07:10:00+00	2026-03-14 03:20:00+00	\N	1530	30101
@@ -7558,7 +7664,6 @@ COPY public.orders (id, order_code, user_id, voucher_id, subtotal_amount, discou
 10036	PS-2026-036	1007	1001	3590000.00	500000.00	45000.00	3135000.00	COMPLETED	PAID	VNPAY	GHN2610036	delivered	Bùi Mai	0901001007	Hà Nội	Quận Hai Bà Trưng	Phường Bách Khoa	8 Tạ Quang Bửu	\N	\N	2025-11-02 16:32:43.284982+00	2025-11-03 00:32:43.284982+00	2025-11-03 00:32:43.284982+00	\N	1488	1A0302
 10132	PS-20261117Z-0CE9FCA3	1	\N	1268800.00	0.00	64900.00	1333700.00	CANCELLED	UNPAID	VNPAY	\N	\N	Trường Trần Nhật 	0987654321	Ninh Thuận	Huyện Thuận Nam	Xã Phước Ninh	Số 10		Khách hàng yêu cầu hủy đơn	2026-11-17 05:29:24.466562+00	2026-11-17 05:30:41.574479+00	\N	6ef79d75-fa04-4eec-ba50-950b86d681dc	3302	450708
 10029	PS-2026-029	1007	\N	3290000.00	0.00	45000.00	3335000.00	COMPLETED	PAID	COD	GHN2610029	delivered	Bùi Mai	0901001007	Hà Nội	Quận Hai Bà Trưng	Phường Bách Khoa	8 Tạ Quang Bửu	\N	\N	2026-06-25 16:32:43.284982+00	2026-06-26 00:32:43.284982+00	2026-06-26 00:32:43.284982+00	\N	1488	1A0302
-10005	PS-2026-005	2	1001	3666000.00	500000.00	30000.00	3196000.00	DELIVERED	PAID	COD	GHN2610005	delivered	Nguyễn Minh	0912345678	TP. Hồ Chí Minh	TP. Thủ Đức	Phường Linh Trung	12 Võ Văn Ngân	\N	\N	2026-10-14 16:32:43.284982+00	2026-10-15 00:32:43.284982+00	2026-10-15 00:32:43.284982+00	\N	3695	90737
 10006	PS-2026-006	2	2	3590000.00	30000.00	30000.00	3590000.00	COMPLETED	PAID	VNPAY	GHN2610006	delivered	Nguyễn Minh	0912345678	TP. Hồ Chí Minh	TP. Thủ Đức	Phường Linh Trung	12 Võ Văn Ngân	\N	\N	2026-10-13 16:32:43.284982+00	2026-10-14 00:32:43.284982+00	2026-10-14 00:32:43.284982+00	\N	3695	90737
 10007	PS-2026-007	1004	1002	4200000.00	200000.00	45000.00	4045000.00	COMPLETED	PAID	COD	GHN2610007	delivered	Phạm Linh	0901001004	Hà Nội	Quận Cầu Giấy	Phường Dịch Vọng	55 Trần Thái Tông	\N	\N	2026-10-11 16:32:43.284982+00	2026-10-12 00:32:43.284982+00	2026-10-12 00:32:43.284982+00	\N	1485	1A0601
 10008	PS-2026-008	1005	1003	4439000.00	250000.00	45000.00	4234000.00	COMPLETED	PAID	VNPAY	GHN2610008	delivered	Võ Huy	0901001005	Đà Nẵng	Quận Hải Châu	Phường Hải Châu I	91 Bạch Đằng	\N	\N	2026-10-09 16:32:43.284982+00	2026-10-10 00:32:43.284982+00	2026-10-10 00:32:43.284982+00	\N	1526	40103
@@ -7570,7 +7675,8 @@ COPY public.orders (id, order_code, user_id, voucher_id, subtotal_amount, discou
 10017	PS-2026-017	1004	1001	4890000.00	500000.00	45000.00	4435000.00	COMPLETED	PAID	VNPAY	GHN2610017	delivered	Phạm Linh	0901001004	Hà Nội	Quận Cầu Giấy	Phường Dịch Vọng	55 Trần Thái Tông	\N	\N	2026-09-21 16:32:43.284982+00	2026-09-22 00:32:43.284982+00	2026-09-22 00:32:43.284982+00	\N	1485	1A0601
 10018	PS-2026-018	2	2	3800000.00	30000.00	30000.00	3800000.00	COMPLETED	PAID	COD	GHN2610018	delivered	Nguyễn Minh	0912345678	TP. Hồ Chí Minh	TP. Thủ Đức	Phường Linh Trung	12 Võ Văn Ngân	\N	\N	2026-09-16 16:32:43.284982+00	2026-09-17 00:32:43.284982+00	2026-09-17 00:32:43.284982+00	\N	3695	90737
 10019	PS-2026-019	1005	\N	3059000.00	0.00	45000.00	3104000.00	COMPLETED	PAID	VNPAY	GHN2610019	delivered	Võ Huy	0901001005	Đà Nẵng	Quận Hải Châu	Phường Hải Châu I	91 Bạch Đằng	\N	\N	2026-09-13 16:32:43.284982+00	2026-09-14 00:32:43.284982+00	2026-09-14 00:32:43.284982+00	\N	1526	40103
-10020	PS-2026-020	1006	1002	3666000.00	200000.00	45000.00	3511000.00	DELIVERED	PAID	COD	GHN2610020	delivered	Đặng An	0901001006	TP. Hồ Chí Minh	Quận Bình Thạnh	Phường 25	14 Nguyễn Gia Trí	\N	\N	2026-09-09 16:32:43.284982+00	2026-09-10 00:32:43.284982+00	2026-09-10 00:32:43.284982+00	\N	1462	21617
+10005	PS-2026-005	2	1001	3666000.00	500000.00	30000.00	3196000.00	COMPLETED	PAID	COD	GHN2610005	delivered	Nguyễn Minh	0912345678	TP. Hồ Chí Minh	TP. Thủ Đức	Phường Linh Trung	12 Võ Văn Ngân	\N	\N	2026-10-14 16:32:43.284982+00	2026-12-11 19:06:32.792306+00	2026-10-15 00:32:43.284982+00	\N	3695	90737
+10020	PS-2026-020	1006	1002	3666000.00	200000.00	45000.00	3511000.00	COMPLETED	PAID	COD	GHN2610020	delivered	Đặng An	0901001006	TP. Hồ Chí Minh	Quận Bình Thạnh	Phường 25	14 Nguyễn Gia Trí	\N	\N	2026-09-09 16:32:43.284982+00	2026-12-11 19:06:32.792306+00	2026-09-10 00:32:43.284982+00	\N	1462	21617
 \.
 
 
@@ -7599,7 +7705,9 @@ COPY public.payments (id, order_id, payment_method, transaction_id, amount, prov
 30032	10032	COD	\N	2125000.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2026-04-21 16:47:43.284982+00	2026-04-21 16:32:43.284982+00
 30034	10034	COD	\N	3945000.00	{"source": "demo-seed", "responseCode": "PENDING"}	PENDING	\N	2026-01-31 16:32:43.284982+00
 30035	10035	COD	\N	2527000.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2025-12-12 16:47:43.284982+00	2025-12-12 16:32:43.284982+00
+30181	10219	COD	COD-PS-20261211Z-AF7D2E44	3700000.00	\N	UNPAID	\N	2026-12-11 08:56:19.318525+00
 30037	10037	COD	COD-PS-20261020Z-8723E0F5	1661900.00	\N	UNPAID	\N	2026-10-20 08:25:29.700861+00
+30182	10220	COD	COD-PS-20261211Z-98D5F735	2177800.00	\N	UNPAID	\N	2026-12-11 09:01:06.437754+00
 30002	10002	VNPAY	VNPAY-VNP26-10002	3930000.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2026-10-17 16:47:43.284982+00	2026-10-17 16:32:43.284982+00
 30004	10004	VNPAY	VNPAY-VNP26-10004	2630000.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2026-10-15 16:47:43.284982+00	2026-10-15 16:32:43.284982+00
 30006	10006	VNPAY	VNPAY-VNP26-10006	3590000.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2026-10-13 16:47:43.284982+00	2026-10-13 16:32:43.284982+00
@@ -7617,6 +7725,7 @@ COPY public.payments (id, order_id, payment_method, transaction_id, amount, prov
 30031	10031	VNPAY	VNPAY-VNP26-10031	2617500.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2026-05-21 16:47:43.284982+00	2026-05-21 16:32:43.284982+00
 30033	10033	VNPAY	VNPAY-VNP26-10033	2096100.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2026-03-12 16:47:43.284982+00	2026-03-12 16:32:43.284982+00
 30036	10036	VNPAY	VNPAY-VNP26-10036	3135000.00	{"source": "demo-seed", "responseCode": "00"}	PAID	2025-11-02 16:47:43.284982+00	2025-11-02 16:32:43.284982+00
+30183	10221	VNPAY	VNP-PS-20261211Z-EE79FF74	3800000.00	{"vnp_Amount": "380000000", "vnp_TxnRef": "VNP-PS-20261211Z-EE79FF74", "vnp_PayDate": "20261212012554", "vnp_TmnCode": "4MUANQ3I", "vnp_BankCode": "NCB", "vnp_CardType": "ATM", "vnp_OrderInfo": "Thanh toan don hang PS-20261211Z-EE79FF74", "vnp_BankTranNo": "VNP15766997", "vnp_ResponseCode": "00", "vnp_TransactionNo": "15766997", "vnp_TransactionStatus": "00"}	PAID	2026-12-11 18:26:01.620739+00	2026-12-11 18:25:18.429856+00
 30042	10042	VNPAY	\N	3935000.00	\N	PENDING	\N	2026-11-11 09:30:00+00
 30043	10043	COD	\N	3830000.00	\N	PENDING	\N	2026-11-12 01:20:00+00
 30044	10044	COD	\N	1540000.00	\N	PENDING	\N	2026-11-12 02:15:00+00
@@ -12377,15 +12486,17 @@ COPY public.product_variant_images (image_id, product_variant_id) FROM stdin;
 --
 
 COPY public.product_variants (id, product_id, sku, color, color_code, size, stock_quantity, safety_stock_threshold, price_adjustment, attributes, created_at, updated_at) FROM stdin;
-3537	333	110110-ONESIZE	Standard	\N	ONE SIZE	9	5	0.00	{"source": "official-brand-site", "source_url": "https://jasonmarkk.com/products/jason-markk-rtu-foam-1", "catalog_kind": "shoe_care"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
-3293	286	A21842C-39	Dragon Ball Z Goku	#808080	39	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-hi-dragon-ball-z-goku", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 61, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "019f8618-b63a-735e-b941-6d47f97b39e9", "source_variant_id": "019f8619-308a-7846-9824-125c4d5190a4", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "019f8618-b63a-735e-b941-6d47f97b39e9"}	2026-10-06 07:10:37.719339+00	2026-11-17 05:30:41.574479+00
+3293	286	A21842C-39	Dragon Ball Z Goku	#808080	39	18	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-hi-dragon-ball-z-goku", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 61, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "019f8618-b63a-735e-b941-6d47f97b39e9", "source_variant_id": "019f8619-308a-7846-9824-125c4d5190a4", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "019f8618-b63a-735e-b941-6d47f97b39e9"}	2026-10-06 07:10:37.719339+00	2026-12-11 09:01:06.292331+00
+3537	333	110110-ONESIZE	Standard	\N	ONE SIZE	8	5	0.00	{"source": "official-brand-site", "source_url": "https://jasonmarkk.com/products/jason-markk-rtu-foam-1", "catalog_kind": "shoe_care"}	2026-10-12 05:14:43.760286+00	2026-12-11 09:01:06.344188+00
 3215	273	A19080C-39	Black Vintage White	#FFFFFF	39	21	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-throwback-low-black-vintage-white", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 80, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "019ca119-aa51-74a5-a7d5-cbdef31ae6d8", "source_variant_id": "ba7361ec-5e3a-4761-b6bf-33116244e675", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "019ca119-aa51-74a5-a7d5-cbdef31ae6d8"}	2026-10-06 07:10:37.719339+00	2026-12-06 06:12:29.851005+00
 3538	334	140110-ONESIZE	Standard	\N	ONE SIZE	3	5	0.00	{"source": "official-brand-site", "source_url": "https://jasonmarkk.com/products/refresh-spray", "catalog_kind": "shoe_care"}	2026-10-12 05:14:43.760286+00	2026-12-06 16:26:42.230961+00
 2959	230	M2002RBL-40	Black Dark Grey	#111111	40	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-2002r-black-black-dark-grey", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 78, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99", "source_variant_id": "28816640-3744-4570-95f5-91b594da6f62", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "37b07fdb-2b66-4780-934a-1113206f8f99"}	2026-10-06 07:10:37.719339+00	2026-12-07 06:54:33.580359+00
 790	47	BB550HA1-39	White Black	#FFFFFF	39	8	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-black", "imported_at": "2026-10-06T06:23:53.586Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 110, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "400058d4-0d79-4b8d-a89f-9212adc0901d", "source_variant_id": "77f262d5-a507-43ac-9565-2f5c1fdd100c", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "400058d4-0d79-4b8d-a89f-9212adc0901d"}	2026-10-06 06:22:09.270749+00	2026-11-12 09:47:19.240237+00
 3235	276	150204C/A08791C-41	Comme des Garcons PLAY Black	#111111	41	19	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fconverse-chuck-taylor-all-star-70s-hi-comme-des-garcons-play-black", "imported_at": "2026-10-06T07:10:09.264Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 125, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728", "source_variant_id": "294d0285-e4a7-4a0d-ab3f-f90ec6df4621", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "a3160349-762c-4d79-9987-b109a3bbe728"}	2026-10-06 07:10:37.719339+00	2026-12-07 08:14:05.826281+00
+8	2	AJ1-CHI-42	Chicago	#E01E2B	42	0	8	0.00	{"fit": "true_to_size", "weight_g": 430, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "c331eb82-3cb8-4cf6-b726-b24d6a254d31"}	2026-10-06 06:19:24.927906+00	2026-12-10 05:57:20.394914+00
 5	1	AF1-WHT-43	Triple White	#FFFFFF	43	14	5	0.00	{"fit": "true_to_size", "weight_g": 420, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
 2787	201	HP8179-43	Kith Denim	#808080	43	18	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-kith-denim", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "01a05824-f756-73da-9f1c-402b52098cf7", "source_variant_id": "01a05825-2e35-761a-91d4-1d8601250237", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "01a05824-f756-73da-9f1c-402b52098cf7"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
+3525	327	IB0828-010-S	Black/White	\N	S	11	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/jordan-everyday-crew-socks-1-pair-ZBTWdr", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-12-11 09:01:06.391199+00
 3515	323	IO0925-286-ONESIZE	Linen/Black/Bright Crimson	\N	ONE SIZE	20	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/academy-shoe-bag-11l-YO91CwYc/IO0925-286", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 3516	324	KE7099-ONESIZE	Bold Green/White	\N	ONE SIZE	1	5	0.00	{"source": "official-brand-site", "source_url": "https://www.adidas.com/us/mexico-26-shoe-bag/KE7099.html", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 3517	325	SX6888-010-S	Black/White	\N	S	0	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/everyday-plus-cushioned-training-crew-socks-3-pairs-7AnJRwu0/SX6888-010", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
@@ -12396,7 +12507,6 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 3522	326	SX6889-010-M	Black/White	\N	M	18	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/everyday-plus-cushion-training-no-show-socks-3-pairs-7AnJRwu0", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 3523	326	SX6889-010-L	Black/White	\N	L	10	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/everyday-plus-cushion-training-no-show-socks-3-pairs-7AnJRwu0", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 3524	326	SX6889-010-XL	Black/White	\N	XL	0	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/everyday-plus-cushion-training-no-show-socks-3-pairs-7AnJRwu0", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
-3525	327	IB0828-010-S	Black/White	\N	S	12	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/jordan-everyday-crew-socks-1-pair-ZBTWdr", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 3526	327	IB0828-010-M	Black/White	\N	M	19	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/jordan-everyday-crew-socks-1-pair-ZBTWdr", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 3527	327	IB0828-010-L	Black/White	\N	L	11	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/jordan-everyday-crew-socks-1-pair-ZBTWdr", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 3528	327	IB0828-010-XL	Black/White	\N	XL	0	5	0.00	{"source": "official-brand-site", "source_url": "https://www.nike.com/t/jordan-everyday-crew-socks-1-pair-ZBTWdr", "catalog_kind": "accessory"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
@@ -12410,15 +12520,15 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 3536	332	310110-ONESIZE	Standard	\N	ONE SIZE	14	5	0.00	{"source": "official-brand-site", "source_url": "https://jasonmarkk.com/products/premium-suede-cleaning-kit", "catalog_kind": "shoe_care"}	2026-10-12 05:14:43.760286+00	2026-10-12 07:52:58.318852+00
 2788	201	HP8179-44	Kith Denim	#808080	44	10	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-kith-denim", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "01a05824-f756-73da-9f1c-402b52098cf7", "source_variant_id": "01a05825-2e35-791d-958c-d30497f8a3d3", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "01a05824-f756-73da-9f1c-402b52098cf7"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 12	4	NB550-GRN-42	White Green	#1C4B35	42	0	5	0.00	{"fit": "true_to_size", "weight_g": 440, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
-7	2	AJ1-CHI-41	Chicago	#E01E2B	41	17	5	0.00	{"fit": "true_to_size", "weight_g": 420, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "c331eb82-3cb8-4cf6-b726-b24d6a254d31"}	2026-10-06 06:19:24.927906+00	2026-11-12 09:47:19.097483+00
-4	1	AF1-WHT-42	Triple White	#FFFFFF	42	0	5	0.00	{"fit": "true_to_size", "weight_g": 410, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-12-06 05:59:04.525948+00
+7	2	AJ1-CHI-41	Chicago	#E01E2B	41	16	5	0.00	{"fit": "true_to_size", "weight_g": 420, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "c331eb82-3cb8-4cf6-b726-b24d6a254d31"}	2026-10-06 06:19:24.927906+00	2026-12-11 08:56:19.199888+00
 488	33	IB7120-403-36	Love Is In The Air (TD)	#808080	36	11	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fair-jordan-1-low-alt-se-love-is-in-the-air-td", "imported_at": "2026-10-06T07:10:09.260Z", "image_source": "kicksdb-stockx", "price_source": "market_min_price", "release_date": null, "source_price": 63, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "019b98fa-811d-77d9-89ac-6d62c1e728e3", "source_variant_id": "019b98fb-2c67-7c46-a2b2-8378c2238c76", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "019b98fa-811d-77d9-89ac-6d62c1e728e3"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 3	1	AF1-WHT-41	Triple White	#FFFFFF	41	15	5	0.00	{"fit": "true_to_size", "weight_g": 400, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
-6	2	AJ1-CHI-40	Chicago	#E01E2B	40	9	5	0.00	{"fit": "true_to_size", "weight_g": 410, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "c331eb82-3cb8-4cf6-b726-b24d6a254d31"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
 764	4	BB550WT1-39	White Green	#FFFFFF	39	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-green", "imported_at": "2026-10-06T06:23:53.586Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02", "source_variant_id": "eed286a4-04bd-43fd-a6bc-2b6880c24e05", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 767	4	BB550WT1-43	White Green	#FFFFFF	43	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-green", "imported_at": "2026-10-06T06:23:53.586Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02", "source_variant_id": "76f07698-a914-42d3-8669-c50348c71b5d", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 1	1	AF1-WHT-39	Triple White	#FFFFFF	39	16	5	0.00	{"fit": "true_to_size", "weight_g": 380, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-12-07 16:10:58.198108+00
 2	1	AF1-WHT-40	Triple White	#FFFFFF	40	8	5	0.00	{"fit": "true_to_size", "weight_g": 390, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-12-06 16:27:44.371489+00
+4	1	AF1-WHT-42	Triple White	#FFFFFF	42	0	6	0.00	{"fit": "true_to_size", "weight_g": 410, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "b80ff5b5-98ab-40ff-a58c-83f6962fe8aa"}	2026-10-06 06:19:24.927906+00	2026-12-10 05:53:35.716263+00
+6	2	AJ1-CHI-40	Chicago	#E01E2B	40	8	5	0.00	{"fit": "true_to_size", "weight_g": 410, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "c331eb82-3cb8-4cf6-b726-b24d6a254d31"}	2026-10-06 06:19:24.927906+00	2026-12-11 18:25:18.160598+00
 768	4	BB550WT1-44	White Green	#FFFFFF	44	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-green", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02", "source_variant_id": "1530a2d8-9f0e-40a0-96b1-b637ea00988f", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 15	5	CT1990-100-36	LX White (Women's)	#FFFFFF	36	2	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnike-air-force-1-lx-white-w", "imported_at": "2026-10-06T07:10:09.257Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 110, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "8cd662af-6793-488d-88d4-3a04d25d3be6", "source_variant_id": "bec0c55b-ada7-4045-a75c-4f9aea101a77", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "8cd662af-6793-488d-88d4-3a04d25d3be6"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
 16	5	CT1990-100-37	LX White (Women's)	#FFFFFF	37	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnike-air-force-1-lx-white-w", "imported_at": "2026-10-06T06:23:53.583Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 110, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "8cd662af-6793-488d-88d4-3a04d25d3be6", "source_variant_id": "f0e53c30-70a3-4611-84a2-8807d3719dcf", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "8cd662af-6793-488d-88d4-3a04d25d3be6"}	2026-10-06 06:22:09.270749+00	2026-10-13 06:59:26.86589+00
@@ -13199,7 +13309,6 @@ COPY public.product_variants (id, product_id, sku, color, color_code, size, stoc
 2796	203	JR8830-37	Ruffle Stripes Pack Wonder Mauve (Women's)	#808080	37	12	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-ruffle-stripes-pack-wonder-mauve-womens", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 100, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "648e2742-5a3f-4458-a8e4-a4aa6a48bf92", "source_variant_id": "316f017e-1b44-43f2-bcf9-be08c0e1fb81", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "648e2742-5a3f-4458-a8e4-a4aa6a48bf92"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 2797	203	JR8830-38	Ruffle Stripes Pack Wonder Mauve (Women's)	#808080	38	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-ruffle-stripes-pack-wonder-mauve-womens", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 100, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "648e2742-5a3f-4458-a8e4-a4aa6a48bf92", "source_variant_id": "a1f9212d-e2fc-4687-a4e5-f5d2aaf685ee", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "648e2742-5a3f-4458-a8e4-a4aa6a48bf92"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
 2798	203	JR8830-39	Ruffle Stripes Pack Wonder Mauve (Women's)	#808080	39	11	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fadidas-samba-ruffle-stripes-pack-wonder-mauve-womens", "imported_at": "2026-10-06T07:10:09.261Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 100, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "648e2742-5a3f-4458-a8e4-a4aa6a48bf92", "source_variant_id": "a29ea07d-dbc2-4a69-a23e-299df89fa683", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "648e2742-5a3f-4458-a8e4-a4aa6a48bf92"}	2026-10-06 07:10:37.719339+00	2026-10-13 06:59:26.86589+00
-8	2	AJ1-CHI-42	Chicago	#E01E2B	42	0	5	0.00	{"fit": "true_to_size", "weight_g": 430, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "c331eb82-3cb8-4cf6-b726-b24d6a254d31"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
 9	3	UB-BLK-41	Core Black	#111111	41	18	5	0.00	{"fit": "snug", "weight_g": 290, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "20501a4b-585b-4379-84eb-2d38c370be85"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
 10	3	UB-BLK-42	Core Black	#111111	42	10	5	0.00	{"fit": "snug", "weight_g": 300, "image_source": "kicksdb-stockx", "image_localized_at": "2026-10-11T15:59:03.809Z", "image_source_product_id": "20501a4b-585b-4379-84eb-2d38c370be85"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
 11	4	NB550-GRN-40	White Green	#FFFFFF	40	0	5	0.00	{"source": "kicksdb-stockx", "source_url": "https://stockx.pvxt.net/c/4722526/1023711/9060?u=https%3A%2F%2Fstockx.com%2Fnew-balance-550-white-green", "imported_at": "2026-10-06T07:10:09.262Z", "image_source": "kicksdb-stockx", "price_source": "description_msrp", "release_date": null, "source_price": 120, "inventory_note": "Tồn kho tổng hợp dùng cho mục đích demo", "color_code_note": "Representative color inferred from colorway text", "source_currency": "USD", "inventory_source": "synthetic_demo", "color_code_source": "derived_demo", "source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02", "source_variant_id": "280158bc-3f70-4396-a9df-2d3e2136dde1", "image_localized_at": "2026-10-11T15:59:03.809Z", "inventory_generated_at": "2026-10-11T21:49:15.587851+07:00", "image_source_product_id": "214c73be-76a0-41c5-96bd-f3b0fd795e02"}	2026-10-06 06:19:24.927906+00	2026-10-13 06:59:26.86589+00
@@ -13947,11 +14056,11 @@ COPY public.role_permissions (role_id, permission_id) FROM stdin;
 COPY public.roles (id, code, name, hierarchy_level, description, is_system, created_at) FROM stdin;
 1	ROLE_SUPER_ADMIN	Quản trị viên cấp cao	1	Ban Giám Đốc / Chủ cửa hàng - Toàn quyền kiểm soát tài chính, nhân sự và hệ thống.	t	2026-11-10 05:56:41.742178+00
 2	ROLE_STAFF_MANAGER	Quản lý Nhân sự & Vận hành	2	Quản lý nhân viên, phân công vai trò, giám sát hoạt động; không can thiệp tài khoản Super Admin.	t	2026-11-10 05:56:41.742178+00
-3	ROLE_WAREHOUSE	Quản lý Kho & Vận chuyển	3	Quản lý tồn kho biến thể, nhập lô hàng, kiểm kê và dự báo chạm đáy.	t	2026-11-10 05:56:41.742178+00
 4	ROLE_SALES	Nhân viên Bán hàng	3	Xử lý đơn hàng, tạo đơn hotline/tại quầy, in phiếu vận đơn GHN A5 và tiếp nhận đổi trả.	t	2026-11-10 05:56:41.742178+00
 5	ROLE_SUPPORT	Nhân viên CSKH	3	Chăm sóc khách hàng, tra cứu thông tin đơn hàng và ghi chú hỗ trợ khiếu nại.	t	2026-11-10 05:56:41.742178+00
 6	ROLE_MARKETING	Nhân viên Nội dung & Marketing	3	Quản lý chương trình khuyến mãi, voucher, thương hiệu và danh mục sản phẩm.	t	2026-11-10 05:56:41.742178+00
 7	ROLE_CUSTOMER	Khách hàng	4	Người dùng mua sắm trực tuyến trên nền tảng PeakSneaker.	t	2026-11-10 05:56:41.742178+00
+3	ROLE_WAREHOUSE	Quản lý Kho & Vận chuyển	3	Quản lý tồn kho biến thể, nhập lô hàng, kiểm kê và dự báo chạm đáy.	t	2026-11-10 05:56:41.742178+00
 \.
 
 
@@ -13960,7 +14069,12 @@ COPY public.roles (id, code, name, hierarchy_level, description, is_system, crea
 --
 
 COPY public.shipment_events (id, shipment_id, event_key, event_type, provider_status, occurred_at, applied, payload, created_at) FROM stdin;
+411	70079	265f05d649b3edfb91969aa9735c24e1daa4eceaf60f039201cae328739a0e68	switch_status	picking	2026-12-11 18:28:17+00	t	{"time": "2026-12-11T18:28:17Z", "type": "switch_status", "reason": null, "status": "picking", "totalFee": 53900, "codAmount": null, "orderCode": "LYPB9E", "reasonCode": null, "clientOrderCode": "PS-20261211Z-EE79FF74"}	2026-12-11 18:28:17.527608+00
+415	70079	3ebd2944660530a1f6efe8f4dc4d317f7d266b27ed97f7137c35acc18adff8c1	switch_status	delivered	2026-12-11 18:28:21+00	t	{"time": "2026-12-11T18:28:21Z", "type": "switch_status", "reason": null, "status": "delivered", "totalFee": 53900, "codAmount": null, "orderCode": "LYPB9E", "reasonCode": null, "clientOrderCode": "PS-20261211Z-EE79FF74"}	2026-12-11 18:28:17.708941+00
 309	70056	EV-70056-HUB	STORED_HUB	storing	2026-11-07 15:15:00+00	t	{"description": "Kiện hàng đã nhập kho trung chuyển GHN Tân Bình Sorting Hub"}	2026-11-12 05:55:58.663793+00
+412	70079	5433203afdde886b57fd29f1aeee6221c0213bfe5f34fabab4152df7bee4f5a9	switch_status	picked	2026-12-11 18:28:18+00	t	{"time": "2026-12-11T18:28:18Z", "type": "switch_status", "reason": null, "status": "picked", "totalFee": 53900, "codAmount": null, "orderCode": "LYPB9E", "reasonCode": null, "clientOrderCode": "PS-20261211Z-EE79FF74"}	2026-12-11 18:28:17.607749+00
+413	70079	dab97e1cb14dc40e962640092af3ef719b4a34712ffee0beaeb6d4e2113caafc	switch_status	transporting	2026-12-11 18:28:19+00	t	{"time": "2026-12-11T18:28:19Z", "type": "switch_status", "reason": null, "status": "transporting", "totalFee": 53900, "codAmount": null, "orderCode": "LYPB9E", "reasonCode": null, "clientOrderCode": "PS-20261211Z-EE79FF74"}	2026-12-11 18:28:17.641678+00
+414	70079	f6b00c61dd541a517f8a5bac1cd8227d8d422d1c49f42c2552ec668da0005fbb	switch_status	delivering	2026-12-11 18:28:20+00	t	{"time": "2026-12-11T18:28:20Z", "type": "switch_status", "reason": null, "status": "delivering", "totalFee": 53900, "codAmount": null, "orderCode": "LYPB9E", "reasonCode": null, "clientOrderCode": "PS-20261211Z-EE79FF74"}	2026-12-11 18:28:17.682014+00
 263	70041	EV-70041-CREATED	ORDER_CREATED	ready_to_pick	2026-11-09 02:00:00+00	t	{"description": "Tạo đơn hàng GHN thành công, chuẩn bị lấy hàng tại kho PeakSneaker"}	2026-11-12 05:55:58.663793+00
 264	70042	EV-70042-CREATED	ORDER_CREATED	ready_to_pick	2026-11-09 06:25:00+00	t	{"description": "Tạo đơn hàng GHN thành công, chuẩn bị lấy hàng tại kho PeakSneaker"}	2026-11-12 05:55:58.663793+00
 265	70043	EV-70043-CREATED	ORDER_CREATED	ready_to_pick	2026-11-09 08:40:00+00	t	{"description": "Tạo đơn hàng GHN thành công, chuẩn bị lấy hàng tại kho PeakSneaker"}	2026-11-12 05:55:58.663793+00
@@ -14232,6 +14346,7 @@ COPY public.shipment_events (id, shipment_id, event_key, event_type, provider_st
 COPY public.shipments (id, order_id, provider, provider_order_code, client_order_code, status, provider_status, cod_amount, shipping_fee, expected_delivery_at, last_event_at, restocked_at, provider_response, created_at, updated_at) FROM stdin;
 1	10037	GHN	LYQLL4	PS-20261020Z-8723E0F5	READY_TO_PICK	ready_to_pick	1661900.00	75900.00	2026-10-30 16:59:59+00	\N	\N	{"code": 200, "data": {"fee": {"r2s": 0, "coupon": 0, "return": 0, "cod_fee": 0, "insurance": 0, "station_do": 0, "station_pu": 0, "double_check": 0, "main_service": 75900, "return_again": 0, "cod_failed_fee": 0, "document_return": 0, "double_check_deliver": 0, "change_to_address_fee": 0, "pick_remote_areas_fee": 0, "deliver_remote_areas_fee": 0, "change_return_address_fee": 0, "pick_remote_areas_fee_return": 0, "deliver_remote_areas_fee_return": 0}, "sort_code": "000-Q-00-00", "total_fee": 75900, "order_code": "LYQLL4", "trans_type": "truck", "ward_encode": "", "district_encode": "", "operation_partner": "", "expected_delivery_time": "2026-10-30T16:59:59Z"}, "message": "Success", "message_display": "Tạo đơn hàng thành công. Mã đơn hàng: LYQLL4", "code_message_value": ""}	2026-10-27 04:30:14.764278+00	2026-10-27 04:30:14.764278+00
 70078	10043	GHN	LY6X7K	PS-20261112-P103	READY_TO_PICK	ready_to_pick	3830000.00	93500.00	2026-12-11 16:59:59+00	\N	\N	{"code": 200, "data": {"fee": {"r2s": 0, "coupon": 0, "return": 0, "cod_fee": 0, "insurance": 0, "station_do": 0, "station_pu": 0, "double_check": 0, "main_service": 93500, "return_again": 0, "cod_failed_fee": 0, "document_return": 0, "double_check_deliver": 0, "change_to_address_fee": 0, "pick_remote_areas_fee": 0, "deliver_remote_areas_fee": 0, "change_return_address_fee": 0, "pick_remote_areas_fee_return": 0, "deliver_remote_areas_fee_return": 0}, "sort_code": "209-C-09-00", "total_fee": 93500, "order_code": "LY6X7K", "trans_type": "truck", "ward_encode": "", "district_encode": "", "operation_partner": "", "expected_delivery_time": "2026-12-11T16:59:59Z"}, "message": "Success", "message_display": "Tạo đơn hàng thành công. Mã đơn hàng: LY6X7K", "code_message_value": ""}	2026-12-07 16:26:35.559669+00	2026-12-07 16:26:35.559669+00
+70079	10221	GHN	LYPB9E	PS-20261211Z-EE79FF74	DELIVERED	delivered	0.00	53900.00	2026-12-14 16:59:59+00	2026-12-11 18:28:21+00	\N	{"code": 200, "data": {"fee": {"r2s": 0, "coupon": 0, "return": 0, "cod_fee": 0, "insurance": 0, "station_do": 0, "station_pu": 0, "double_check": 0, "main_service": 53900, "return_again": 0, "cod_failed_fee": 0, "document_return": 0, "double_check_deliver": 0, "change_to_address_fee": 0, "pick_remote_areas_fee": 0, "deliver_remote_areas_fee": 0, "change_return_address_fee": 0, "pick_remote_areas_fee_return": 0, "deliver_remote_areas_fee_return": 0}, "sort_code": "410-D-03-00", "total_fee": 53900, "order_code": "LYPB9E", "trans_type": "truck", "ward_encode": "", "district_encode": "", "operation_partner": "", "expected_delivery_time": "2026-12-14T16:59:59Z"}, "message": "Success", "message_display": "Tạo đơn hàng thành công. Mã đơn hàng: LYPB9E", "code_message_value": ""}	2026-12-11 18:26:49.810031+00	2026-12-11 18:28:17.711576+00
 70041	10051	GHN	GHN26110901	PS-20261109-PR101	READY_TO_PICK	ready_to_pick	0.00	30000.00	2026-11-11 02:00:00+00	2026-11-09 02:00:00+00	\N	{"status": "ready_to_pick", "total_fee": 30000.00, "order_code": "GHN26110901"}	2026-11-09 02:00:00+00	2026-11-09 02:00:00+00
 70042	10052	GHN	GHN26110902	PS-20261109-PR102	READY_TO_PICK	ready_to_pick	2895000.00	35000.00	2026-11-11 06:25:00+00	2026-11-09 06:25:00+00	\N	{"status": "ready_to_pick", "total_fee": 35000.00, "order_code": "GHN26110902"}	2026-11-09 06:25:00+00	2026-11-09 06:25:00+00
 70043	10053	GHN	GHN26110903	PS-20261109-PR103	READY_TO_PICK	ready_to_pick	0.00	30000.00	2026-11-11 08:40:00+00	2026-11-09 08:40:00+00	\N	{"status": "ready_to_pick", "total_fee": 30000.00, "order_code": "GHN26110903"}	2026-11-09 08:40:00+00	2026-11-09 08:40:00+00
@@ -14409,6 +14524,7 @@ COPY public.user_permissions (user_id, permission_id, is_granted) FROM stdin;
 
 COPY public.users (id, email, password_hash, first_name, last_name, phone, avatar_url, role, google_id, is_verified, is_active, created_at, updated_at) FROM stdin;
 1106	quang.d@peaksneaker.com	$2a$12$j1f4qZVH94igBmzVYSP8aO3vio2hOxwgzlrBtrB6CNfCfAfCpZY9S	Đặng	Quang	0988110006	\N	ROLE_WAREHOUSE	\N	t	f	2026-08-01 10:32:00+00	2026-11-10 05:59:06.93556+00
+1276	doan60398@gmail.com	\N	Xuân Quỳnh	Đoàn Ngọc	\N	https://lh3.googleusercontent.com/a/ACg8ocJ97zP7nH6ltYZd_XqrRvmcLv93gPD2YwO3oPepmFNCkRwvY20E=s96-c	USER	107595497456936814137	t	t	2026-12-11 08:43:44.562004+00	2026-12-12 08:49:43.108492+00
 1021	trannhattruong257@gmail.com	$2a$10$kVTz6dIJYCiBq4hIb05isO0JpsbkQEbww6HZeltBBaSStMCKuSLMW	Trần	Nhật Trường		https://lh3.googleusercontent.com/a/ACg8ocITq05rM4FrtxIosb-Pq5DZDwTgzdWDRwfVVdUFnV413cteBHtC=s96-c	ROLE_SUPER_ADMIN	113854648859296000907	t	t	2026-10-20 08:24:50.769468+00	2026-12-07 06:36:27.972106+00
 1	admin@peaksneaker.com	$2a$12$j1f4qZVH94igBmzVYSP8aO3vio2hOxwgzlrBtrB6CNfCfAfCpZY9S	Nhật Trường	Trần	0901234567	\N	ROLE_SUPER_ADMIN	\N	t	t	2026-10-06 06:19:24.910937+00	2026-10-13 07:14:32.121836+00
 2	customer@peaksneaker.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Minh	Nguyễn	0912345678	\N	ROLE_CUSTOMER	\N	t	t	2026-10-06 06:19:24.910937+00	2026-10-06 06:19:24.910937+00
@@ -14443,8 +14559,8 @@ COPY public.users (id, email, password_hash, first_name, last_name, phone, avata
 1214	dang.nguyen@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Nguyễn Hải	Đăng	0967234567	https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-08-22 10:10:00+00	2026-08-22 10:10:00+00
 1215	han.hoang@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Hoàng Gia	Hân	0945345678	https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-09-15 01:45:00+00	2026-09-15 01:45:00+00
 1216	chau.tran@gmail.com	$2a$12$4m2tQj/u6q78dD9q4i7zP.v0iL59/X/o8s4s7R2tW4yB6kZ8u7O9q	Trần Bảo	Châu	0936456789	https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=150&q=80	ROLE_CUSTOMER	\N	t	t	2026-10-01 03:15:00+00	2026-10-01 03:15:00+00
+1223	22130306@st.hcmuaf.edu.vn	$2a$10$pCTYAe0nzc18BnDceR/b5OmFNomnoys2DclxlruSWmT0ljcOzgaUi	Trường	Nhật	0321654987	https://lh3.googleusercontent.com/a/ACg8ocI9lcaEeoghlyx1D9H89uttXVenaWpxQbsLR5-8u1-vKMDrqWef=s96-c	USER	111049883126427327377	t	t	2026-11-14 18:16:36.78068+00	2026-12-10 05:38:06.747111+00
 1221	anhtuan220704@gmail.com	$2a$10$i0CaDqzYtABYyikiCDS78uMed5tmb.HCVZttT8XvU59XrjvX032qm	Anh Tuan	Bui	0789988899	\N	USER	\N	t	t	2026-11-14 14:35:46.915853+00	2026-11-14 15:11:42.188513+00
-1223	22130306@st.hcmuaf.edu.vn	$2a$10$pCTYAe0nzc18BnDceR/b5OmFNomnoys2DclxlruSWmT0ljcOzgaUi	Trường	Nhật	0321654987	https://lh3.googleusercontent.com/a/ACg8ocI9lcaEeoghlyx1D9H89uttXVenaWpxQbsLR5-8u1-vKMDrqWef=s96-c	USER	111049883126427327377	t	t	2026-11-14 18:16:36.78068+00	2026-12-07 18:16:31.785894+00
 \.
 
 
@@ -14499,6 +14615,8 @@ COPY public.voucher_usages (id, voucher_id, user_id, order_id, used_at) FROM std
 60051	1010	1215	10079	2026-10-12 02:20:00+00
 60052	1	1207	10082	2026-05-28 08:30:00+00
 60053	1008	1211	10084	2026-09-18 07:15:00+00
+60088	1001	1276	10219	2026-12-11 08:56:19.330542+00
+60089	1007	1276	10221	2026-12-11 18:25:18.446582+00
 \.
 
 
@@ -14509,22 +14627,22 @@ COPY public.voucher_usages (id, voucher_id, user_id, order_id, used_at) FROM std
 COPY public.vouchers (id, code, description, discount_type, discount_value, min_order_amount, max_discount_amount, usage_limit, used_count, per_user_limit, start_at, expire_at, is_active, created_at, name, application_scope, application_channel, is_combinable, updated_at) FROM stdin;
 1	PEAKWELCOME	Giảm ngay 10% cho đơn hàng đầu tiên của thành viên mới	PERCENTAGE	10.00	1000000.00	300000.00	1000	7	1	2026-10-06 06:19:24.932016+00	2027-01-04 06:19:24.932016+00	t	2026-10-06 06:19:24.932016+00	Chào mừng thành viên mới	ALL_PRODUCTS	WEB	f	2026-11-12 09:47:19.238806+00
 1008	WELCOME50K	Giảm 50.000đ cho đơn hàng đầu tiên đạt điều kiện.	FIXED_AMOUNT	50000.00	500000.00	\N	500	0	1	2026-10-13 05:27:23.403065+00	2027-01-11 05:27:23.403065+00	t	2026-10-08 05:27:23.403065+00	Chào mừng khách hàng mới	ALL_PRODUCTS	WEB	f	2026-12-06 16:26:42.311725+00
-1001	PEAK15	Giảm 15% cho đơn hàng từ 2,5 triệu đồng.	PERCENTAGE	15.00	2500000.00	500000.00	200	5	3	2026-09-18 16:32:43.284982+00	2027-01-16 16:32:43.284982+00	t	2026-09-13 16:32:43.284982+00	Ưu đãi sneaker tháng này	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
 1004	SUMMER100K	Chương trình ưu đãi mùa hè đã kết thúc.	FIXED_AMOUNT	100000.00	1000000.00	\N	50	0	1	2026-06-20 16:32:43.284982+00	2026-10-08 16:32:43.284982+00	t	2026-06-15 16:32:43.284982+00	Ưu đãi đã kết thúc	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
 1005	FLASH12	Chương trình ưu đãi nhanh đang tạm ngưng.	PERCENTAGE	20.00	3000000.00	600000.00	80	0	1	2026-10-08 16:32:43.284982+00	2027-01-16 16:32:43.284982+00	f	2026-10-06 16:32:43.284982+00	Chương trình tạm ngưng	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
 2	FREESHIP30K	Miễn phí vận chuyển tối đa 30.000đ cho đơn từ 2.000.000đ	FIXED_AMOUNT	30000.00	2000000.00	\N	500	2	2	2026-10-06 06:19:24.932016+00	2026-12-05 06:19:24.932016+00	t	2026-10-06 06:19:24.932016+00	Hỗ trợ phí vận chuyển	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
 1002	GIAM200K	Giảm trực tiếp 200.000đ cho đơn từ 3,5 triệu đồng.	FIXED_AMOUNT	200000.00	3500000.00	\N	150	4	2	2026-09-03 16:32:43.284982+00	2026-12-17 16:32:43.284982+00	t	2026-08-29 16:32:43.284982+00	Giảm trực tiếp 200K	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
 1003	SINHVIEN12	Ưu đãi 12% dành cho khách hàng sinh viên.	PERCENTAGE	12.00	1500000.00	250000.00	300	4	2	2026-10-13 16:32:43.284982+00	2027-02-15 16:32:43.284982+00	t	2026-10-11 16:32:43.284982+00	Ưu đãi sinh viên	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
-1007	SNEAKER10	Áp dụng cho mọi sản phẩm trên website, không cộng dồn ưu đãi khác.	PERCENTAGE	10.00	1000000.00	400000.00	1000	0	2	2026-10-08 05:27:23.403065+00	2026-12-12 05:27:23.403065+00	t	2026-10-03 05:27:23.403065+00	Giảm 10% toàn bộ đơn hàng	ALL_PRODUCTS	WEB	f	2026-10-28 01:27:23.403065+00
 1009	FLASH20	Giảm 20% trong khung thời gian chương trình.	PERCENTAGE	20.00	1200000.00	500000.00	250	0	1	2026-10-31 05:27:23.403065+00	2026-11-03 05:27:23.403065+00	t	2026-10-26 05:27:23.403065+00	Flash Sale cuối tuần	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
 1006	NEXTMONTH150K	Ưu đãi đặc biệt áp dụng từ đầu tháng tới.	FIXED_AMOUNT	150000.00	2000000.00	\N	100	0	1	2026-10-25 16:32:43.284982+00	2026-12-17 16:32:43.284982+00	t	2026-10-18 16:32:43.284982+00	Ưu đãi đầu tháng tới	ALL_PRODUCTS	WEB	f	2026-10-28 05:27:23.403065+00
+1001	PEAK15	Giảm 15% cho đơn hàng từ 2,5 triệu đồng.	PERCENTAGE	15.00	2500000.00	500000.00	200	6	3	2026-09-18 16:32:43.284982+00	2027-01-16 16:32:43.284982+00	t	2026-09-13 16:32:43.284982+00	Ưu đãi sneaker tháng này	ALL_PRODUCTS	WEB	f	2026-12-11 08:56:19.374073+00
+1007	SNEAKER10	Áp dụng cho mọi sản phẩm trên website, không cộng dồn ưu đãi khác.	PERCENTAGE	10.00	1000000.00	400000.00	1000	1	2	2026-10-08 05:27:23.403065+00	2026-12-12 05:27:23.403065+00	t	2026-10-03 05:27:23.403065+00	Giảm 10% toàn bộ đơn hàng	ALL_PRODUCTS	WEB	f	2026-12-11 18:25:18.486927+00
 1010	BIRTHDAY100	Giảm 100.000đ cho đơn hàng đủ điều kiện trong tháng sinh nhật.	FIXED_AMOUNT	100000.00	1800000.00	\N	200	24	1	2026-07-30 05:27:23.403065+00	2026-10-08 05:27:23.403065+00	t	2026-07-25 05:27:23.403065+00	Quà sinh nhật thành viên	ALL_PRODUCTS	WEB	f	2026-10-08 05:27:23.403065+00
 1024	SNEAKER12	Giảm 12% đơn tối thiểu 1.500.000đ, giảm tối đa 250.000đ	PERCENTAGE	12.00	1500000.00	250000.00	450	0	1	2025-12-31 17:00:00+00	2027-02-15 16:59:59+00	t	2026-11-15 08:03:14.680678+00	Giảm 12%	ALL_PRODUCTS	WEB	f	2026-11-15 08:03:14.680678+00
 1023	PEAK150	Giảm 150.000đ cho đơn tối thiểu 2.000.000đ	FIXED_AMOUNT	150000.00	2000000.00	\N	100	0	1	2025-12-31 17:00:00+00	2027-12-17 16:59:59+00	t	2026-11-15 08:03:14.680678+00	Giảm 150.000đ	ALL_PRODUCTS	WEB	f	2026-11-15 08:03:14.680678+00
 1025	NEW10	Giảm 10% đơn tối thiểu 1.000.000đ, giảm tối đa 150.000đ	PERCENTAGE	10.00	1000000.00	150000.00	250	0	1	2025-12-31 17:00:00+00	2027-06-30 16:59:59+00	t	2026-11-15 08:03:14.680678+00	Giảm 10%	ALL_PRODUCTS	WEB	f	2026-11-15 08:03:14.680678+00
-1026	FREESHIP	Miễn phí vận chuyển áp dụng cho mọi đơn hàng	FIXED_AMOUNT	30000.00	0.00	\N	999	0	1	2025-12-31 17:00:00+00	2027-12-31 16:59:59+00	t	2026-11-15 08:03:14.680678+00	Freeship Toàn Quốc	ALL_PRODUCTS	WEB	f	2026-11-15 08:03:14.680678+00
 1027	PEAK200	Giảm 200.000đ cho đơn tối thiểu 3.000.000đ	FIXED_AMOUNT	200000.00	3000000.00	\N	80	0	1	2025-12-31 17:00:00+00	2027-12-25 16:59:59+00	t	2026-11-15 08:03:14.680678+00	Giảm 200.000đ	ALL_PRODUCTS	WEB	f	2026-11-15 08:03:14.680678+00
 1028	MEMBER15	Giảm 15% đơn tối thiểu 2.500.000đ, giảm tối đa 300.000đ	PERCENTAGE	15.00	2500000.00	300000.00	120	0	1	2025-12-31 17:00:00+00	2027-01-10 16:59:59+00	t	2026-11-15 08:03:14.680678+00	Giảm 15%	ALL_PRODUCTS	WEB	f	2026-11-15 08:03:14.680678+00
+1026	FREESHIP	Miễn phí vận chuyển áp dụng cho mọi đơn hàng	FIXED_AMOUNT	30000.00	0.00	\N	999	0	1	2025-12-31 17:00:00+00	2027-12-31 16:59:59+00	t	2026-11-15 08:03:14.680678+00	Freeship Toàn Quốc	ALL_PRODUCTS	WEB	f	2026-12-10 05:55:21.424503+00
 \.
 
 
@@ -14581,7 +14699,14 @@ COPY public.wishlists (id, user_id, product_id, created_at) FROM stdin;
 -- Name: addresses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.addresses_id_seq', 13059, true);
+SELECT pg_catalog.setval('public.addresses_id_seq', 13071, true);
+
+
+--
+-- Name: admin_audit_logs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.admin_audit_logs_id_seq', 21, true);
 
 
 --
@@ -14595,14 +14720,14 @@ SELECT pg_catalog.setval('public.brands_id_seq', 324, true);
 -- Name: cart_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.cart_items_id_seq', 11049, true);
+SELECT pg_catalog.setval('public.cart_items_id_seq', 11069, true);
 
 
 --
 -- Name: carts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.carts_id_seq', 12074, true);
+SELECT pg_catalog.setval('public.carts_id_seq', 12087, true);
 
 
 --
@@ -14616,7 +14741,7 @@ SELECT pg_catalog.setval('public.categories_id_seq', 5, true);
 -- Name: contacts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.contacts_id_seq', 15033, true);
+SELECT pg_catalog.setval('public.contacts_id_seq', 15034, true);
 
 
 --
@@ -14630,14 +14755,14 @@ SELECT pg_catalog.setval('public.images_id_seq', 1453, true);
 -- Name: inventory_audit_logs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.inventory_audit_logs_id_seq', 2433, true);
+SELECT pg_catalog.setval('public.inventory_audit_logs_id_seq', 2515, true);
 
 
 --
 -- Name: inventory_batches_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.inventory_batches_id_seq', 1226, true);
+SELECT pg_catalog.setval('public.inventory_batches_id_seq', 1248, true);
 
 
 --
@@ -14651,7 +14776,7 @@ SELECT pg_catalog.setval('public.inventory_forecasts_id_seq', 1258, true);
 -- Name: order_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.order_items_id_seq', 20202, true);
+SELECT pg_catalog.setval('public.order_items_id_seq', 20251, true);
 
 
 --
@@ -14665,21 +14790,21 @@ SELECT pg_catalog.setval('public.order_return_items_id_seq', 22, true);
 -- Name: order_returns_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.order_returns_id_seq', 40022, true);
+SELECT pg_catalog.setval('public.order_returns_id_seq', 40026, true);
 
 
 --
 -- Name: orders_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.orders_id_seq', 10183, true);
+SELECT pg_catalog.setval('public.orders_id_seq', 10253, true);
 
 
 --
 -- Name: payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.payments_id_seq', 30159, true);
+SELECT pg_catalog.setval('public.payments_id_seq', 30195, true);
 
 
 --
@@ -14700,7 +14825,7 @@ SELECT pg_catalog.setval('public.product_reviews_id_seq', 50048, true);
 -- Name: product_variants_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.product_variants_id_seq', 3576, true);
+SELECT pg_catalog.setval('public.product_variants_id_seq', 3598, true);
 
 
 --
@@ -14728,14 +14853,14 @@ SELECT pg_catalog.setval('public.roles_id_seq', 7, true);
 -- Name: shipment_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.shipment_events_id_seq', 410, true);
+SELECT pg_catalog.setval('public.shipment_events_id_seq', 415, true);
 
 
 --
 -- Name: shipments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.shipments_id_seq', 70078, true);
+SELECT pg_catalog.setval('public.shipments_id_seq', 70079, true);
 
 
 --
@@ -14756,21 +14881,21 @@ SELECT pg_catalog.setval('public.staff_profiles_id_seq', 49, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 1261, true);
+SELECT pg_catalog.setval('public.users_id_seq', 1284, true);
 
 
 --
 -- Name: voucher_usages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.voucher_usages_id_seq', 60080, true);
+SELECT pg_catalog.setval('public.voucher_usages_id_seq', 60093, true);
 
 
 --
 -- Name: vouchers_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.vouchers_id_seq', 1044, true);
+SELECT pg_catalog.setval('public.vouchers_id_seq', 1055, true);
 
 
 --
@@ -14786,6 +14911,14 @@ SELECT pg_catalog.setval('public.wishlists_id_seq', 14045, true);
 
 ALTER TABLE ONLY public.addresses
     ADD CONSTRAINT addresses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: admin_audit_logs admin_audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_audit_logs
+    ADD CONSTRAINT admin_audit_logs_pkey PRIMARY KEY (id);
 
 
 --
@@ -15213,6 +15346,34 @@ ALTER TABLE ONLY public.wishlists
 
 
 --
+-- Name: idx_admin_audit_logs_actor_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_audit_logs_actor_email ON public.admin_audit_logs USING btree (actor_email);
+
+
+--
+-- Name: idx_admin_audit_logs_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_audit_logs_created_at ON public.admin_audit_logs USING btree (created_at DESC);
+
+
+--
+-- Name: idx_admin_audit_logs_module; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_audit_logs_module ON public.admin_audit_logs USING btree (module);
+
+
+--
+-- Name: idx_admin_audit_logs_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_audit_logs_status ON public.admin_audit_logs USING btree (status);
+
+
+--
 -- Name: idx_brands_slug; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -15379,6 +15540,14 @@ CREATE UNIQUE INDEX ux_orders_checkout_key ON public.orders USING btree (checkou
 
 ALTER TABLE ONLY public.addresses
     ADD CONSTRAINT addresses_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: admin_audit_logs admin_audit_logs_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_audit_logs
+    ADD CONSTRAINT admin_audit_logs_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
