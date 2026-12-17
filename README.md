@@ -99,8 +99,10 @@ cd TLTN-PeakSneaker
 pnpm install
 ```
 
-### Bước 2: Tạo các tệp cấu hình môi trường
-> Các tệp chứa khóa bí mật được loại khỏi Git qua `.gitignore`. Bạn tạo trực tiếp từ các tệp `.example` đi kèm và điền thông tin tài khoản sandbox/dịch vụ của mình.
+### Bước 2: Tạo các tệp cấu hình môi trường *(tùy chọn cho kiểm thử nhanh)*
+> Các tệp chứa khóa bí mật được loại khỏi Git qua `.gitignore`.
+>
+> **Khởi chạy nhanh không cần đăng ký dịch vụ ngoài:** Back-end đã thiết lập sẵn giá trị mặc định an toàn cho các khóa tích hợp ngoài. Bạn có thể **bỏ qua Bước 2** và đi thẳng tới **Bước 3 → Bước 4** để chạy ngay toàn bộ chức năng nội bộ (Storefront, tìm kiếm, gợi ý Cosine, đặt hàng COD, quản trị Admin Portal, quản lý kho theo lô, đổi trả, phân quyền RBAC, nhật ký hệ thống, thống kê). Chỉ cần tạo các tệp `.properties` bên dưới khi muốn kiểm thử luồng VNPay Sandbox, GHN API, tải ảnh Cloudinary, gửi email OTP hoặc đăng nhập Google OAuth.
 
 #### 2.1. Cấu hình Back-end (`backend/src/main/resources/`)
 Ba tệp cấu hình lõi đã có sẵn và chạy trực tiếp cho môi trường cục bộ:
@@ -158,7 +160,20 @@ docker compose -f infra/docker-compose.yml up -d
   pnpm dev
   ```
 
-### Bước 5: Mô phỏng Webhook giao vận GHN (khi kiểm thử / demo cục bộ)
+### Bước 5: Tài khoản kiểm thử có sẵn (Seed Data)
+Cơ sở dữ liệu `infra/peaksneaker.sql` đã nạp sẵn đầy đủ danh mục, sản phẩm, lô hàng, đơn hàng mẫu và các tài khoản đã kích hoạt để kiểm thử trực tiếp (không cần gửi OTP qua SMTP):
+
+| Vai trò | Email đăng nhập | Mật khẩu | Phạm vi truy cập |
+| :--- | :--- | :--- | :--- |
+| **Quản trị viên cấp cao** (`ROLE_SUPER_ADMIN`) | `admin@peaksneaker.com` | `123456` | Toàn quyền `13/13` trang Admin Portal (`/admin`) |
+| **Quản lý nhân sự** (`ROLE_STAFF_MANAGER`) | `linh.n@peaksneaker.com` | `123456` | `4` trang: Tổng quan, Khách hàng, Nhân sự & Phân quyền, Nhật ký Hoạt động |
+| **Nhân viên bán hàng** (`ROLE_SALES`) | `duc.p@peaksneaker.com` | `123456` | `6` trang: Tổng quan, Đơn hàng, Đổi trả hàng, Sản phẩm, Khách hàng, Khuyến mãi |
+| **Nhân viên kho** (`ROLE_WAREHOUSE`) | `mai.nt@peaksneaker.com` | `123456` | `6` trang: Tổng quan, Dự báo & Cảnh báo, Đổi trả hàng, Sản phẩm, Tồn kho & Biến thể, Lô hàng & Truy xuất |
+| **Nhân viên CSKH** (`ROLE_SUPPORT`) | `thao.t@peaksneaker.com` | `123456` | `5` trang: Tổng quan, Đơn hàng, Đổi trả hàng, Sản phẩm, Khách hàng |
+
+> Với luồng **Khách hàng (Storefront)**, có thể đăng ký tài khoản mới trực tiếp trên giao diện (khi đã cấu hình SMTP ở Bước 2) hoặc đăng nhập bằng tài khoản khách hàng mẫu trong CSDL.
+
+### Bước 6: Mô phỏng Webhook giao vận GHN (khi kiểm thử / demo cục bộ)
 Sau khi tạo vận đơn GHN trong trang Quản lý đơn hàng (`/admin/orders`), dùng script đi kèm để mô phỏng các mốc giao vận tiến một chiều (không cho phép lùi trạng thái):
 ```powershell
 # Mở menu tương tác theo mã vận đơn GHN
